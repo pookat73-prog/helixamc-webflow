@@ -187,6 +187,34 @@
     loadFile(path, REF);
   });
 
+  function initSectionMeasurement() {
+    if (!/^\/internal-medicine\/?$/.test(location.pathname)) return;
+    window.__helixInternalMedicineMeasure = window.__helixInternalMedicineMeasure || {
+      viewId: 'im-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10),
+      device: window.innerWidth <= 767 ? 'mobile' : 'desktop'
+    };
+    var sections = [
+      ['hero', 'section.im_intro-image'],
+      ['intro', '#hx-im-intro'],
+      ['insight', 'section.whiteframe_open:has(.div-block-352)'],
+      ['partnership', 'section.runningmate'],
+      ['process', '#hx-im-process'],
+      ['areas', 'section[id="hx-im-areas"]'],
+      ['outro', 'section.hx-im-responsive-closing-frame']
+    ];
+    sections.forEach(function (definition) {
+      document.querySelectorAll(definition[1]).forEach(function (section) {
+        if (!section.id) section.id = 'hx-im-' + definition[0];
+        section.setAttribute('data-measure-section', definition[0]);
+      });
+    });
+    if (!/\.webflow\.io$/i.test(location.hostname) && !window.__helixNoMeasure) {
+      loadFile('global/section-reach.js', REF);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSectionMeasurement, { once: true });
+  else initSectionMeasurement();
+
   // Styles and heading legibility must not depend on the animation CDN.
   FILES.filter(function (path) { return /\.css$/i.test(path); })
     .forEach(function (path) { loadFile(path, REF); });
@@ -305,6 +333,11 @@
       '05': ['당뇨', '갑상선/부갑상선 질환'],
       '06': ['환자 맞춤형', '항암 치료']
     };
+    var areaKeys = {
+      '01': 'respiratory-cardiology', '02': 'kidney-urinary',
+      '03': 'digestive-hepatobiliary', '04': 'neurology-immunology',
+      '05': 'endocrinology', '06': 'oncology'
+    };
 
     function textOf(element) {
       if (!element) return '';
@@ -321,6 +354,7 @@
       var center = card.querySelector('.hx-c2-center-button-wrap a[href]');
       return {
         number: number,
+        contentId: 'hx-im-area-' + areaKeys[number],
         title: textOf(card.querySelector('.hx-c2-refined-title')),
         english: textOf(card.querySelector('.hx-c2-refined-en')),
         front: fronts[number],
@@ -506,8 +540,11 @@
     var buttons = [];
     data.forEach(function (item) {
       var card = node('article', 'hx-im-care-card');
+      card.id = item.contentId;
+      card.setAttribute('data-hx-im-content-id', item.contentId);
       card.tabIndex = -1;
       var full = node('div', 'hx-im-care-full');
+      full.id = item.contentId + '-content';
       var heading = node('div', 'hx-im-care-heading');
       var headingInner = node('div', 'hx-im-care-heading-inner');
       var top = node('div', 'hx-im-care-top');
@@ -525,6 +562,8 @@
       card.appendChild(full);
 
       var button = node('button', 'hx-im-care-short');
+      button.id = item.contentId + '-open';
+      button.setAttribute('data-hx-im-content-id', item.contentId);
       button.type = 'button';
       button.setAttribute('aria-haspopup', 'dialog');
       button.setAttribute('aria-expanded', 'false');
@@ -542,7 +581,7 @@
       item.front.forEach(function (line) { primary.appendChild(node('span', '', line)); });
       button.appendChild(primary);
       button.appendChild(node('span', 'hx-im-care-department', item.title));
-      button.addEventListener('click', function () { openDetails(item, button); });
+      button.addEventListener('click', function (event) { openDetails(item, button, event); });
       card.appendChild(button);
       buttons.push(button);
       grid.appendChild(card);
@@ -589,7 +628,7 @@
       });
     }
 
-    function openDetails(item, button) {
+    function openDetails(item, button, event) {
       if (!matchMedia('(max-width:767px)').matches || dialog.open) return;
       active = button;
       dialogNumber.textContent = item.number;
@@ -609,6 +648,22 @@
       dialog.showModal();
       dialogScroll.scrollTop = 0;
       closeButton.focus({preventScroll:true});
+      /* Desktop details are already inline. Only a trusted user action that
+         successfully opens this dialog is a detail-open, including keyboard. */
+      if (event && event.isTrusted && !window.__helixNoMeasure &&
+          !/\.webflow\.io$/i.test(location.hostname) && typeof window.gtag === 'function') {
+        var context = window.__helixInternalMedicineMeasure;
+        try {
+          window.gtag('event', 'internal_medicine_area_detail_open', {
+            item_type: 'care_area_detail_open', page: 'internal_medicine',
+            device: context ? context.device : (window.innerWidth <= 767 ? 'mobile' : 'desktop'),
+            section_key: 'areas', content_type: 'care_area', content_id: item.contentId,
+            content_view_id: context ? context.viewId : '',
+            open_source: 'user', display_mode: 'dialog', value: item.contentId,
+            transport_type: 'beacon'
+          });
+        } catch (_) { /* Analytics failure must not affect the open dialog. */ }
+      }
     }
     dialog.addEventListener('close', function () {
       restoreCenterButtons();
