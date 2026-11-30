@@ -4,13 +4,14 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../global/section-reach.js',import.meta.url),'utf8');
 let passed=0;
 function test(name,run){run();passed++;console.log('✓ '+name);}
-function fixture({hostname='www.helix-amc.com',pathname='/',noMeasure=false,mutationSupport=true}={}){
+function fixture({hostname='www.helix-amc.com',pathname='/',noMeasure=false,mutationSupport=true,internal=false}={}){
  let now=0,queries=0;const selectors=new Map(),events=[],frames=[],intervals=[],windowEvents=new Map(),documentEvents=new Map(),ios=[],mos=[];
  const add=(map,name,fn)=>{if(!map.has(name))map.set(name,[]);map.get(name).push(fn);};
  const element=({visible=true,parent=null}={})=>({tagName:'SECTION',visible,parent,offsetParent:visible?{}:null,getClientRects(){return this.visible?[{}]:[];},getBoundingClientRect(){return {top:0,bottom:this.visible?600:0,height:this.visible?600:0};},closest(){return this.parent||this;}});
  const document={readyState:'complete',hidden:false,body:element(),documentElement:{scrollHeight:3000,clientHeight:800},querySelector:()=>null,querySelectorAll(sel){queries++;return selectors.get(sel)||[];},addEventListener:(name,fn)=>add(documentEvents,name,fn)};
  document.body.scrollHeight=3000;
  const window={innerWidth:1280,innerHeight:800,pageYOffset:0,__helixNoMeasure:noMeasure,gtag:(kind,event,params)=>events.push({kind,event,params:JSON.parse(JSON.stringify(params))}),addEventListener:(name,fn)=>add(windowEvents,name,fn)};
+ if(internal)window.__helixInternalMedicineMeasure={device:'desktop',viewId:'im-fixture'};
  const context={window,document,location:{hostname,pathname,search:''},Date:class extends Date{static now(){return now;}},console,requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},setInterval:fn=>{intervals.push(fn);return intervals.length;},IntersectionObserver:class{constructor(fn){this.fn=fn;this.targets=new Set();this.observeCalls=0;ios.push(this);}observe(el){this.observeCalls++;this.targets.add(el);}unobserve(el){this.targets.delete(el);}},...(mutationSupport?{MutationObserver:class{constructor(fn){this.fn=fn;this.live=false;mos.push(this);}observe(){this.live=true;}disconnect(){this.live=false;}}}:{})};
  const run=()=>vm.runInNewContext(source,context,{timeout:1000});
  const fire=(map,name,event={})=>{for(const fn of map.get(name)||[])fn(event);};
@@ -92,5 +93,40 @@ test('current surgery without hx-sg-page tracks the closing CTA and five indepen
  for(let i=1;i<=5;i++)assert.equal(f.count('surgery_sec_equipment'+i),1);
  assert.equal(f.count('surgery_sec_outro'),1);
  assert.equal(f.events.find(e=>e.event==='surgery_sec_outro').params.section_index,11);
+});
+test('internal medicine uses seven real sections and one visit identity across resizing and return scrolling',()=>{
+ const f=fixture({pathname:'/internal-medicine',internal:true}),keys=['hero','intro','insight','partnership','process','areas','outro'];
+ const elements=keys.map(key=>{const el=f.element();f.selectors.set('#hx-im-'+key,[el]);return el;});
+ f.run();f.run();f.enter(...elements);f.advance(2000);f.window.innerWidth=390;f.event('resize');f.flushFrames();f.enter(...elements);f.advance(2000);f.visibility(true);
+ for(const key of keys){
+  assert.equal(f.count('internal_medicine_sec_'+key),1);
+  assert.equal(f.dwell('internal_medicine_dwell_'+key),4);
+  const reach=f.events.find(e=>e.event==='internal_medicine_sec_'+key);
+  assert.equal(reach.params.content_id,'hx-im-'+key);assert.equal(reach.params.content_view_id,'im-fixture');assert.equal(reach.params.device,'desktop');
+ }
+ assert.equal(f.ios.length,1);assert.equal(f.intervals.length,1);
+});
+test('internal medicine requires reach before dwell and excludes short pass-through, modal and hidden-tab time',()=>{
+ const f=fixture({pathname:'/internal-medicine/',internal:true}),el=f.element();f.selectors.set('#hx-im-areas',[el]);f.run();
+ f.advance(2000);f.visibility(true);assert.equal(f.count('internal_medicine_dwell_areas'),0);
+ f.visibility(false);f.enter(el);f.advance(400);f.visibility(true);assert.equal(f.count('internal_medicine_sec_areas'),1);assert.equal(f.count('internal_medicine_dwell_areas'),0);
+ f.visibility(false);f.advance(1600);
+ f.document.querySelector=sel=>sel==='#hx-im-care-dialog[open]'?{}:null;
+ f.event('click');f.flushFrames();f.advance(20000);
+ f.document.querySelector=()=>null;f.event('click');f.flushFrames();f.advance(2000);f.visibility(true);
+ assert.equal(f.dwell('internal_medicine_dwell_areas'),4);
+ f.advance(20000);f.event('pagehide');assert.equal(f.dwell('internal_medicine_dwell_areas'),4);
+});
+test('internal medicine preserves one reach and accumulated increments through DOM replacement, idle and late exclusion',()=>{
+ const f=fixture({pathname:'/internal-medicine',internal:true}),el=f.element();f.selectors.set('#hx-im-process',[el]);f.run();f.enter(el);f.advance(2000);f.visibility(true);
+ f.visibility(false);const replacement=f.element();el.visible=false;f.selectors.set('#hx-im-process',[replacement]);f.mutate();f.flushFrames();f.enter(replacement);
+ f.advance(70000);f.visibility(true);assert.equal(f.count('internal_medicine_sec_process'),1);assert.equal(f.dwell('internal_medicine_dwell_process'),62);
+ f.window.__helixNoMeasure=true;f.visibility(false);f.advance(2000);f.event('pagehide');assert.equal(f.dwell('internal_medicine_dwell_process'),62);
+});
+test('internal medicine never counts background sections behind a detail dialog or hidden tab',()=>{
+ const f=fixture({pathname:'/internal-medicine',internal:true}),el=f.element();f.selectors.set('#hx-im-areas',[el]);f.run();
+ f.document.querySelector=sel=>sel==='#hx-im-care-dialog[open]'?{}:null;f.enter(el);assert.equal(f.count('internal_medicine_sec_areas'),0);
+ f.document.querySelector=()=>null;f.visibility(true);f.enter(el);assert.equal(f.count('internal_medicine_sec_areas'),0);
+ f.visibility(false);f.flushFrames();f.enter(el);assert.equal(f.count('internal_medicine_sec_areas'),1);
 });
 console.log(`Section measurement regression checks passed: ${passed}. No network or production events.`);
