@@ -70,6 +70,7 @@ const scenarios = [];
    assert.deepEqual(f.errors,[]);await f.context.close();
 
    const g=await fixture(width);await g.scroll('areas');await g.page.clock.runFor(2100);
+   const pcClickChecks=[];
    if(width===390){
     const button=g.page.locator('.hx-im-care-short').first();
     await button.click();await g.page.clock.runFor(80);await g.page.clock.runFor(8000);
@@ -89,6 +90,28 @@ const scenarios = [];
    }else{
     assert.equal(await g.page.locator('.hx-im-care-short').first().isVisible(),false);
     assert.equal(await g.page.locator('.hx-im-care-full').first().isVisible(),true);
+    const beforeUrl=g.page.url();
+    for(let i=0;i<6;i++){
+     await g.page.locator('.hx-im-care-title').nth(i).click();await g.page.clock.runFor(20);
+     assert.equal(await g.page.locator('#hx-im-care-dialog').evaluate(el=>el.open),false);
+     assert.equal(g.page.url(),beforeUrl);
+     assert.equal((await g.events()).filter(e=>e.event==='internal_medicine_area_detail_open').length,0);
+     pcClickChecks.push({card:i+1,action:'visible card body click',detailOpened:false});
+    }
+    const procedures=g.page.locator('.hx-im-care-grid .hx-im-care-procedure');
+    assert.equal(await procedures.count(),5);
+    for(let i=0;i<await procedures.count();i++){
+     assert.equal(await procedures.nth(i).getAttribute('href'),'#');
+     assert.equal(await procedures.nth(i).getAttribute('aria-disabled'),'true');
+     await procedures.nth(i).click({force:true});await g.page.clock.runFor(20);
+    }
+    assert.equal(g.page.url(),beforeUrl);
+    assert.equal((await g.events()).filter(e=>e.event==='internal_medicine_area_detail_open').length,0);
+    pcClickChecks.push({action:'5 pending procedure links',detailOpened:false});
+    await g.page.locator('.hx-im-care-center > a').click();await g.page.clock.runFor(20);
+    assert.ok((await g.events()).some(e=>e.event==='internal_medicine_branch_click_desktop'&&e.params.cta_src==='internal_medicine_areas'));
+    assert.equal((await g.events()).filter(e=>e.event==='internal_medicine_area_detail_open').length,0);
+    pcClickChecks.push({action:'existing center link',branchClick:true,detailOpened:false});
     await g.page.locator('.hx-im-care-short').first().evaluate(el=>el.click());
     assert.equal(await g.page.locator('#hx-im-care-dialog').evaluate(el=>el.open),false);
     await g.page.screenshot({path:path.join(out,'desktop-inline.png')});
@@ -108,12 +131,14 @@ const scenarios = [];
     assert.ok(Object.keys(e.params).filter(key=>!['transport_type','event_callback','event_timeout','debug_mode','send_to'].includes(key)).length<=25);
     const raw=g.wire.find(r=>r.params?.event_id===e.params.event_id);assert.ok(raw,'same event ID on GA queue and raw transport');
     assert.equal(raw.params.content_id,e.params.content_id);assert.equal(raw.params.content_view_id,e.params.content_view_id);
+    const anchor=g.wire.find(r=>r.event_name==='internal_medicine_page_view');
+    assert.ok(anchor);assert.equal(raw.params.sid,anchor.params.sid);assert.equal(raw.params.step,anchor.params.step);
    }
    assert.equal(events.filter(e=>e.event==='internal_medicine_page_view').length,1,'existing page view retained');
    await g.page.locator('.hx-sg-cta-row a').first().evaluate(el=>el.click());await g.page.clock.runFor(20);
    assert.ok((await g.events()).some(e=>e.event==='internal_medicine_branch_click_'+(width===390?'mobile':'desktop')),'existing branch CTA retained');
    assert.deepEqual(g.errors,[]);
-   scenarios.push({width,case:'stay-and-open',events:events.filter(e=>e.event.startsWith('internal_medicine_')),wire:g.wire,detailAction:width===390?'user dialog':'desktop inline; no open action'});
+   scenarios.push({width,case:'stay-and-open',events:events.filter(e=>e.event.startsWith('internal_medicine_')),wire:g.wire,detailAction:width===390?'mobile user dialog':'desktop inline; outside mobile detail metric',pcClickChecks});
    await g.context.close();
   }
   for(const options of [{staging:true},{excluded:true}]){
