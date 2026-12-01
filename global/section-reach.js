@@ -250,7 +250,7 @@
   }
 
   function send(def) {
-    if (window.__helixNoMeasure) return;
+    if (internalContext && window.__helixNoMeasure) return;
     if (fired[def.key]) return;
     fired[def.key] = true;
     var name = PAGE + '_sec_' + def.key;
@@ -327,7 +327,7 @@
   function recompute(forceOff) {
     var t = Date.now();
     var idleAt = lastActivity + IDLE_MS;
-    var awake = !window.__helixNoMeasure && !docHidden && t < idleAt;
+    var awake = !(internalContext && window.__helixNoMeasure) && !docHidden && t < idleAt;
     /* 자리 비움으로 끊는 경우, '마지막 조작 + 60초' 까지만 체류로 인정 */
     var endMark = (!docHidden && t >= idleAt) ? Math.min(t, idleAt) : t;
 
@@ -345,7 +345,7 @@
   }
 
   function sendDwell(def, ms) {
-    if (window.__helixNoMeasure) return;
+    if (internalContext && window.__helixNoMeasure) return;
     var name = PAGE + '_dwell_' + def.key;
     var sec = Math.round(ms / 1000);
     var d = depthOf(def.els);
