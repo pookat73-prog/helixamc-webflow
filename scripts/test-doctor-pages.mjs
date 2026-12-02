@@ -16,7 +16,7 @@ check('공개 목록과 번들 일치; 복귀 대상 생성·목록 제외 대�
   assert.deepEqual(doctors.map(d=>d.group+'/'+d.doctor.slug).sort(),keys.sort());
   for (const d of doctors) assert.deepEqual(d.doctor,bundle.groups[d.group].doctors[d.doctor.slug]);
   assert(doctors.some(d=>d.group==='di-2' && d.doctor.slug==='eomharim'));
-  assert(!doctors.some(d=>d.doctor.slug==='guhaein'));
+  assert(doctors.some(d=>d.group==='sr-2' && d.doctor.slug==='guhaein'));
 });
 check('전체 원본 HTML·고유 제목·대표 주소·이력·내부 링크',()=>{
   assert.equal(new Set(manifest.pages.map(p=>p.title)).size,doctors.length);
@@ -66,7 +66,7 @@ if (process.env.DOCTOR_BROWSER_TEST === '1') {
   try {
     const rawLinks=await (await fetch(base+'/seocho')).text();
     for (const d of doctors) assert(rawLinks.includes(`href="${d.path}"`));
-    for(const path of ['/doctors/not-a-doctor','/doctors/guhaein','/doctors/','/doctors/isoyun/unknown']) {
+    for(const path of ['/doctors/not-a-doctor','/doctors/','/doctors/isoyun/unknown']) {
       assert.equal((await fetch(base+path)).status,404,path);
     }
     records.push('없는 주소·목록 제외 주소 HTTP 404');
