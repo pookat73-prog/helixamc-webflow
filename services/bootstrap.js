@@ -13,6 +13,10 @@
     return;
   }
 
+  /* Keep all unchanged dependencies on their verified immutable release.
+     Only this Services entry and dept-border.js use the new release. */
+  var dependencyRef = '656cd2e5a53242623ea3eaad56d72ccb1c5fe167';
+
   var OWNER  = 'pookat73-prog';
   var REPO   = 'helixamc-webflow';
 
@@ -122,7 +126,7 @@
     /* 점검 화면은 ga-inspector.js와 같은 URL 조건에서만 내려받는다. */
     if (path === 'global/ga-inspector.js' &&
         !/[?&](ga-inspect|debug-ga)=1/.test(location.search)) return;
-    var url = cdn(ref, path);
+    var url = cdn(path === 'services/dept-border.js' && window.matchMedia('(min-width: 992px) and (hover: hover) and (pointer: fine)').matches ? ref : dependencyRef, path);
     if (path === 'home/global/hamburger.js') {
       /* A concurrent producer may still own this exact request. Presence alone
          cannot identify unknown/failed scripts or a different asset version. */
@@ -147,7 +151,7 @@
   }
 
   function injectAll(ref) {
-    window.HELIX_REF = ref;
+    window.HELIX_REF = dependencyRef;
     FILES.forEach(function (path) { loadFile(path, ref); });
   }
 
