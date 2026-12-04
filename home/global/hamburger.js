@@ -14,10 +14,7 @@
     var src = current && current.src;
     if (!src || src.indexOf('/home/global/hamburger.js') === -1) return;
 
-    var accessibilitySrc = src.replace(
-      /\/home\/global\/hamburger\.js(?=([?#]|$))/,
-      '/global/accessibility.js'
-    );
+    var accessibilitySrc = 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@9062f950d0f2c540e9d463c62c9c7263157d7b1c/global/accessibility.js';
     if (accessibilitySrc === src) return;
     if (document.querySelector('script[src="' + accessibilitySrc + '"]')) return;
 
@@ -170,22 +167,17 @@
   var MENU_PAGE = menuPage();
 
   function ga(eventName, params) {
-    if (window.__helixNoMeasure || /\.webflow\.io$/i.test(location.hostname) || window.self !== window.top) return;
-    try {
-      if (typeof window.gtag === 'function') {
-        var p = params || {};
-        p.page = MENU_PAGE;
-        /* 메뉴 링크(menu_nav_click / vet_chart_click 등)는 누르는 즉시 페이지가
-           넘어간다. 전송 방식을 안 정해두면 브라우저가 기록을 다 보내기 전에
-           페이지를 버려서 클릭이 통째로 사라질 수 있다 — 특히 수의사용 웹차트
-           같은 외부 이동. beacon 은 페이지가 사라져도 발송을 마치도록 보장한다.
-           (menu_open/menu_close 는 이동이 없어 굳이 필요치 않지만, 같은 통로를
-            쓰므로 함께 지정해도 무해하다.) */
-        p.transport_type = 'beacon';
-        window.gtag('event', eventName, p);
-      }
-    } catch (_) {
-      // Measurement cannot interrupt menu interaction or scroll restoration.
+    if (typeof window.gtag === 'function') {
+      var p = params || {};
+      p.page = MENU_PAGE;
+      /* 메뉴 링크(menu_nav_click / vet_chart_click 등)는 누르는 즉시 페이지가
+         넘어간다. 전송 방식을 안 정해두면 브라우저가 기록을 다 보내기 전에
+         페이지를 버려서 클릭이 통째로 사라질 수 있다 — 특히 수의사용 웹차트
+         같은 외부 이동. beacon 은 페이지가 사라져도 발송을 마치도록 보장한다.
+         (menu_open/menu_close 는 이동이 없어 굳이 필요치 않지만, 같은 통로를
+          쓰므로 함께 지정해도 무해하다.) */
+      p.transport_type = 'beacon';
+      window.gtag('event', eventName, p);
     }
   }
 
@@ -194,13 +186,6 @@
        둘 다 hamburger.js 를 로드하는 경우, 오버레이/리스너가 두 벌 생겨
        클릭이 열림→닫힘으로 상쇄돼 "안 열리는" 것처럼 보임. 한 번만 실행. */
     if (window.__helixHamburgerInit) return;
-    window.__helixHamburgerInit = true;
-    window.__helixHamburgerReady = false;
-
-    initializeMenu();
-  }
-
-  function initializeMenu() {
 
     /* 백드롭 주입 */
     var backdrop = document.createElement('div');
@@ -227,12 +212,67 @@
     var isOpen   = false;
     var activeEl = null; /* 클릭된 링크 기억 */
     var lastTrigger = null;
+    var rootOverflowY = null;
+
+    function lockScroll() {
+      var style = document.documentElement.style;
+      rootOverflowY = { value: style.getPropertyValue('overflow-y'),
+        priority: style.getPropertyPriority('overflow-y') };
+      /* The existing viewport stylesheet can override body overflow. */
+      style.setProperty('overflow-y', 'hidden', 'important');
+    }
+
+    function unlockScroll() {
+      if (!rootOverflowY) return;
+      var style = document.documentElement.style;
+      if (rootOverflowY.value) {
+        style.setProperty('overflow-y', rootOverflowY.value, rootOverflowY.priority);
+      } else {
+        style.removeProperty('overflow-y');
+      }
+      rootOverflowY = null;
+    }
 
     /* 그룹 내부 링크는 그룹 div 단위로 stagger */
     var staggerItems = overlay.querySelectorAll(
       '.hx-menu-branch, .hx-menu-divider, .hx-menu-nav > *, .hx-menu-footer-link'
     );
-    if (window.gsap) window.gsap.set(staggerItems, { y: 20, opacity: 0 });
+    var menuMotion = null;
+
+    /* GSAP is optional for interaction, not for the existing animated design. */
+    function menuGsap() {
+      var g = window.gsap;
+      return g && typeof g.set === 'function' &&
+        typeof g.timeline === 'function' && typeof g.to === 'function' ? g : null;
+    }
+
+    function stopMenuMotion() {
+      if (menuMotion && typeof menuMotion.kill === 'function') menuMotion.kill();
+      menuMotion = null;
+    }
+
+    function resetItems() {
+      var g = menuGsap();
+      if (g) {
+        try { g.set(staggerItems, { y: 20, opacity: 0 }); return; }
+        catch (_) { /* Keep the menu usable when an animation dependency fails. */ }
+      }
+      staggerItems.forEach(function (item) {
+        item.style.transform = 'translateY(20px)';
+        item.style.opacity = '0';
+      });
+    }
+
+    function showWithoutAnimation() {
+      stopMenuMotion();
+      overlay.style.transform = 'translateX(0%)';
+      staggerItems.forEach(function (item) {
+        item.style.transform = 'translateY(0px)';
+        item.style.opacity = '1';
+      });
+    }
+
+    resetItems();
 
     function setActive(el) {
       overlay.querySelectorAll('.hx-menu-branch, .hx-menu-nav-link, .hx-menu-footer-link')
@@ -261,17 +301,19 @@
       backdrop.classList.add('is-open');
       closeBtn.classList.add('is-visible');
       document.body.classList.add('hx-menu-open');
-      document.documentElement.classList.add('hx-menu-open');
+      lockScroll();
 
       /* 이전에 클릭한 링크 활성 복원 */
       if (activeEl) activeEl.classList.add('is-active');
 
-      if (!window.gsap) {
-        overlay.style.transform = 'translateX(0%)';
-        return;
-      }
-      window.gsap.set(staggerItems, { y: 20, opacity: 0 });
-      var tl = window.gsap.timeline();
+      var firstLink = overlay.querySelector('a[href]');
+      if (firstLink) firstLink.focus({ preventScroll: true });
+
+      var g = menuGsap();
+      if (!g) { showWithoutAnimation(); return; }
+      try {
+      var tl = g.timeline();
+      menuMotion = tl;
       tl.fromTo(overlay,
         { x: '100%' },
         { x: '0%', duration: 0.35, ease: 'power3.out' }
@@ -282,6 +324,7 @@
         stagger: 0.05,
         ease: 'power3.out'
       }, '-=0.2');
+      } catch (_) { showWithoutAnimation(); }
     }
 
     function closeMenu(reason) {
@@ -289,28 +332,36 @@
       setBurgerExpanded(false);
       ga('menu_close', { method: reason || 'unknown' });
       document.body.classList.remove('hx-menu-open');
-      document.documentElement.classList.remove('hx-menu-open');
+      unlockScroll();
       closeBtn.classList.remove('is-visible');
       function finishClose() {
         overlay.classList.remove('is-open');
         overlay.setAttribute('aria-hidden', 'true');
         backdrop.classList.remove('is-open');
-        if (window.gsap) window.gsap.set(staggerItems, { y: 20, opacity: 0 });
+        resetItems();
         if (reason !== 'nav_link' && lastTrigger && typeof lastTrigger.focus === 'function') {
           lastTrigger.focus({ preventScroll: true });
         }
       }
-      if (!window.gsap) {
-        overlay.style.transform = '';
+      var g = menuGsap();
+      if (!g) {
+        stopMenuMotion();
+        overlay.style.transform = 'translateX(100%)';
         finishClose();
         return;
       }
-      window.gsap.to(overlay, {
+      try {
+      menuMotion = g.to(overlay, {
         x: '100%',
         duration: 0.28,
         ease: 'power3.in',
         onComplete: finishClose
       });
+      } catch (_) {
+        stopMenuMotion();
+        overlay.style.transform = 'translateX(100%)';
+        finishClose();
+      }
     }
 
     /* ── 햄버거 클릭 이벤트 연결 ──
@@ -378,6 +429,20 @@
     /* ESC 키로 닫기 */
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && isOpen) closeMenu('esc');
+      if (e.key === 'Tab' && isOpen) {
+        var links = overlay.querySelectorAll('a[href]');
+        var first = links[0];
+        var last = closeBtn;
+        if (e.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement) && document.activeElement !== last)) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        } else if (!e.shiftKey && document.activeElement === links[links.length - 1]) {
+          e.preventDefault(); last.focus();
+        } else if (e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); links[links.length - 1].focus();
+        }
+      }
     });
 
     /* 링크 클릭 → 활성 처리 후 닫기.
@@ -406,7 +471,7 @@
     window.addEventListener('resize', function () {
       if (isOpen) positionOverlay(overlay);
     });
-    window.__helixHamburgerReady = true;
+    window.__helixHamburgerInit = true;
   }
 
   if (document.readyState === 'loading') {
