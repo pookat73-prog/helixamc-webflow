@@ -64,7 +64,7 @@
     };
     if (initialized[path] && window[initialized[path]]) return;
     var url = path === 'home/global/hamburger.js'
-      ? 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@c32cf60162f498bf1811ea34d0122e6afa639a8c/home/global/hamburger.js'
+      ? 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@0afe2dae3e9a54be82b2ef715ccbb5650d4a3e19/home/global/hamburger.js'
       : cdn(ref, path);
     var ext = path.split('.').pop();
     if (ext === 'css') {
