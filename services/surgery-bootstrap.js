@@ -63,7 +63,9 @@
       'global/sheet-log.js': '__helixSheetLogInit'
     };
     if (initialized[path] && window[initialized[path]]) return;
-    var url = cdn(ref, path);
+    var url = path === 'home/global/hamburger.js'
+      ? 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@0afe2dae3e9a54be82b2ef715ccbb5650d4a3e19/home/global/hamburger.js'
+      : cdn(ref, path);
     var ext = path.split('.').pop();
     if (ext === 'css') {
       var link = document.createElement('link');
