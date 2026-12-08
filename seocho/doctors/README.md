@@ -51,6 +51,19 @@ Webflow 측 작업도 필요:
 1. GitHub 웹에서 `seocho/doctors/data/<group>/<slug>.json` 열기
 2. 연필 아이콘 → 수정 → Commit → PR (base: `staging`)
 
+#### 개별 페이지·검색 데이터 동기화
+
+의료진 JSON 수정과 CDN 배포만으로 Webflow의 `/doctors/<slug>` 본문이 바뀌지는 않는다. 데이터 변경 시 아래 경로를 함께 확인한다. 게시 승인과 브랜치 절차는 현재 `AGENTS.md`를 우선한다.
+
+1. `node scripts/build-doctors-bundle.js`와 `node scripts/build-seo.js`로 모달 데이터와 서초 구조화 데이터를 생성한다.
+2. `node scripts/build-doctor-pages.mjs --out /tmp/helix-doctor-pages --asset-ref <검증한 전체 SHA>`로 개별 페이지 검토본을 생성한다. `manifest.json`의 `body`, `schemaHead`, `description`이 같은 원본으로 생성돼야 한다.
+3. 해당 Webflow 페이지의 저장된 설정·head·footer를 보관하고 본문, 정적 JSON-LD, SEO·공유 설명을 함께 갱신한다. 기존 고정 CSS·JS와 사진, 페이지 주소는 보존한다. Webflow 기본 canonical과 커스텀 canonical이 중복되지 않는지 확인한다.
+4. 공개 의료진 수가 바뀌면 `fragments/seocho-search-links.html`의 일반 HTML 링크·ItemList와 Webflow 사이트맵을 함께 맞춘다. 숨김 의료진을 검색용 목록에 임의 추가하지 않는다.
+5. `node scripts/test-doctor-pages.mjs`, `node scripts/test-doctor-search.cjs`, `node scripts/test-doctor-og.mjs`를 실행한다. 게시 전 저장본 읽기 검증과 게시 범위 검토를 별도로 수행한다.
+6. 승인된 게시 후 직접 주소의 HTTP 200, 자바스크립트를 끈 원문 본문·JSON-LD, 이력 전체 일치, 단일 대표 주소, 검색 차단 없음, 사이트맵과 실제 내부 링크를 확인한다. PC·모바일의 상세보기·닫기·목록 복귀도 확인한다.
+
+DOI·PMID는 원본에 있는 값만 링크와 식별자로 연결한다. 논문 메타데이터와 저자·발행일을 추정해 추가하지 않는다. 검색엔진의 실제 수집·색인 여부는 별도로 확인한다.
+
 ### ✅ 임시 숨김 (휴직 · 출산휴가 등)
 
 파일은 그대로 두고 `data/<group>/_index.json` 의 그 사람 항목에 `"draft": true` 만 추가:
