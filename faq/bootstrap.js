@@ -125,7 +125,10 @@
   ];
 
   function cdn(ref, path) {
-    return 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + ref + '/' + path;
+    /* Keep shared UI on its existing fixed URL when the FAQ release changes. */
+    var assetRef = /^(?:global|home\/global)\//.test(path)
+      ? '7d40bac55a1fb90991dfb7e5e39144989421e456' : ref;
+    return 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + assetRef + '/' + path;
   }
 
   function injectCss(url, onerr, existingLink) {
