@@ -91,8 +91,8 @@ function searchDirectory(doctors, origin = ORIGIN) {
   const schema = {'@context':'https://schema.org','@type':'ItemList','@id':origin+'/seocho#medical-team-directory',
     name:'서초 본원 의료진',numberOfItems:doctors.length,
     itemListElement:doctors.map(({doctor},index) => ({'@type':'ListItem',position:index+1,name:doctor.name,url:origin+'/doctors/'+doctor.slug}))};
-  const links = doctors.map(({doctor,department,path}) => `<li><a href="${escape(path)}">${escape(doctor.name)} ${escape(doctor.title || '')} · ${escape(department)}</a></li>`).join('\n');
-  return `<!-- HELIX doctor search directory: generated from public profile data. -->\n<nav id="medical-team" aria-label="의료진 상세 이력" style="max-width:1100px;margin:32px auto;padding:16px 24px;line-height:1.7;scroll-margin-top:100px"><details><summary style="cursor:pointer">의료진 학력·경력·학술 이력 전체 보기</summary><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px;margin:16px 0;padding-left:20px">${links}</ul></details></nav>\n${jsonLd(schema,'helix-doctor-directory-schema')}\n<!-- /HELIX doctor search directory -->`;
+  const links = doctors.map(({doctor,department,path}) => `<li><a href="${escape(path)}" style="color:#0075d6;font-size:14px;line-height:1.6;text-underline-offset:3px">${escape(doctor.name)} ${escape(doctor.title || '')} · ${escape(department)}</a></li>`).join('\n');
+  return `<!-- HELIX doctor search directory: generated from public profile data. -->\n<nav id="medical-team" aria-label="의료진 상세 이력" style="max-width:1100px;margin:32px auto;padding:16px 24px;font-size:16px;line-height:1.7;color:#1a2230;background:#f4f7fb;scroll-margin-top:100px"><details><summary style="cursor:pointer;font-size:16px;line-height:1.6;font-weight:600;color:#0075d6">의료진 학력·경력·학술 이력 전체 보기</summary><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 24px;margin:16px 0;padding-left:20px">${links}</ul></details></nav>\n${jsonLd(schema,'helix-doctor-directory-schema')}\n<!-- /HELIX doctor search directory -->`;
 }
 
 module.exports = {person, publications, profileSchema, publicationHtml, sourceLinks, jsonLd, searchDirectory};
