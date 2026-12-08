@@ -26,6 +26,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const {person: doctorPerson} = require('./doctor-search.cjs');
 
 /* ===================== 병원 정보 (수정 가능) ===================== */
 const HOSPITAL = {
@@ -176,32 +177,7 @@ function openingHoursSpec(hours) {
 
 function physicianNode(doc) {
   const dept = groupToDepartment(doc._group);
-  const isTechnician = /방사선사/.test(doc.title || '');
-  const type = isTechnician ? 'Person' : 'Physician';
-  const node = {
-    '@type': type,
-    '@id': `${SEOCHO_BRANCH.url}#doctor-${doc.slug}`,
-    name: doc.name,
-    jobTitle: doc.title,
-    worksFor: { '@id': `${HOSPITAL.origin}/#org` },
-    affiliation: { '@id': `${SEOCHO_BRANCH.url}#branch` },
-  };
-  if (doc.photo) node.image = doc.photo;
-  // Keep the published department label without inventing a MedicalSpecialty enum.
-  if (dept) node.knowsAbout = dept.nameEn;
-  if (Array.isArray(doc.education) && doc.education.length) {
-    node.alumniOf = doc.education.map(e => ({ '@type': 'EducationalOrganization', name: e }));
-  }
-  if (Array.isArray(doc.memberships) && doc.memberships.length) {
-    node.memberOf = doc.memberships.map(m => ({ '@type': 'Organization', name: m }));
-  }
-  const desc = [];
-  if (Array.isArray(doc.career) && doc.career.length) desc.push('경력: ' + doc.career.join(' · '));
-  if (Array.isArray(doc.activities) && doc.activities.length) desc.push('학술활동: ' + doc.activities.join(' · '));
-  if (Array.isArray(doc.publications) && doc.publications.length) desc.push('논문: ' + doc.publications.join(' · '));
-  if (Array.isArray(doc.lectures) && doc.lectures.length) desc.push('강의: ' + doc.lectures.join(' · '));
-  if (desc.length) node.description = desc.join(' / ');
-  return node;
+  return doctorPerson(doc, dept?.nameEn, HOSPITAL.origin);
 }
 
 function fallbackHtmlBlock(title, items) {
