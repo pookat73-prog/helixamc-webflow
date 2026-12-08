@@ -28,8 +28,12 @@ check('전체 원본 HTML·고유 제목·대표 주소·이력·내부 링크',
     assert(html.includes(`data-doctor-source="${sourceHash}"`));
     assert(links.includes(`href="${p.path}"`));
     const {doctor:d}=doctors.find(d=>d.path===p.path);
-    for (const [key] of SECTIONS) for (const value of d[key]||[]) assert(html.includes(`<li>${escape(value)}</li>`));
-    assert(!html.includes('application/ld+json')); // 기존 구조화 데이터 정책을 별도로 변경하지 않는다.
+    for (const [key] of SECTIONS) for (const value of d[key]||[]) assert(p.schema['@graph'].some(node=>node['@type']==='Person' && node.description.includes(value)));
+    const schema=JSON.parse(html.match(/<script id="helix-doctor-profile-schema" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema['@graph'].filter(node=>node['@type']==='ProfilePage').length,1);
+    assert.equal(schema['@graph'].filter(node=>node['@type']==='Person').length,1);
+    assert.equal(schema['@graph'].find(node=>node['@type']==='ProfilePage').url,p.canonical);
+    assert.equal(schema['@graph'].find(node=>node['@type']==='Person').name,d.name);
     assert(!html.includes('googletagmanager.com')); // 로컬 검토에는 실제 측정 로더 없음.
   }
 });

@@ -54,7 +54,10 @@ jobs:
           node scripts/test-footer-email-measurement.mjs
 
       - name: Validate static doctor pages and single source data
-        run: node scripts/test-doctor-pages.mjs
+        run: |
+          node scripts/test-doctor-pages.mjs
+          node scripts/test-doctor-search.cjs
+          node scripts/test-doctor-og.mjs
 
       - name: Test floating CTA keyboard focus
         run: node scripts/test-floating-cta-focus.mjs

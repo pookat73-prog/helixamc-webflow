@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 const {photoSources} = createRequire(import.meta.url)('./doctor-photo-sources.cjs');
+const {profileSchema, publicationHtml, jsonLd, searchDirectory} = createRequire(import.meta.url)('./doctor-search.cjs');
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,7 +62,7 @@ export function profileBody({doctor:d, group, department}, sourceHash) {
   const source = photoSources(d.photo);
   const responsive = source.srcset ? ` srcset="${escape(source.srcset)}" sizes="(max-width: 767px) 108px, 135px"` : '';
   const photo = d.photo ? `<div class="helix-doctor-modal_photo-wrap"><img class="helix-doctor-modal_photo" src="${escape(source.src)}"${responsive} alt="${escape([d.name,d.title].filter(Boolean).join(' '))}" width="120" height="120" decoding="async"></div>` : '';
-  const sections = SECTIONS.filter(([key]) => d[key]?.length).map(([key,label]) => `<section class="helix-doctor-modal_section"><h2>${label}</h2><ul>${d[key].map(v => `<li>${escape(v)}</li>`).join('')}</ul></section>`).join('\n');
+  const sections = SECTIONS.filter(([key]) => d[key]?.length).map(([key,label]) => `<section class="helix-doctor-modal_section"><h2>${label}</h2><ul>${d[key].map(v => `<li>${key === 'publications' ? publicationHtml(v) : escape(v)}</li>`).join('')}</ul></section>`).join('\n');
   return `<main class="helix-doctor-route" data-doctor-detail data-doctor-slug="${escape(d.slug)}" data-doctor-name="${escape(d.name)}" data-doctor-group="${group}" data-doctor-source="${sourceHash}">
 <div class="helix-doctor-modal helix-doctor-modal-direct is-open" role="dialog" aria-modal="true" aria-labelledby="helix-doctor-route-name">
 <a class="helix-doctor-modal_backdrop" href="/seocho#medical-team" tabindex="-1" aria-hidden="true"></a>
@@ -99,14 +100,18 @@ export function build({outDir='/tmp/helix-doctor-preview', origin='https://helix
   for (const item of doctors) {
     const {doctor:d, path, department} = item;
     const title = `${d.name}${d.title ? ' ' + d.title : ''} · ${department} | 헬릭스동물메디컬센터 서초 본원`;
-    const description = `${d.name}${d.title ? ' ' + d.title : ''}의 소속 분과와 학력·이력 안내. 헬릭스동물메디컬센터 서초 본원 ${department}.`;
+    const details = [['education','학력'],['career','경력'],['activities','학술 활동'],['lectures','강의'],['publications','논문·저서']].filter(([key])=>d[key]?.length).map(([,label])=>label);
+    const description = `${d.name}${d.title ? ' ' + d.title : ''}의 ${details.join('·')} 안내. 헬릭스동물메디컬센터 서초 본원 ${department}.`;
     const head = `<title>${escape(title)}</title>\n<meta name="description" content="${escape(description)}">\n<link rel="canonical" href="${origin + path}">\n<meta property="og:url" content="${origin + path}">\n<meta property="og:title" content="${escape(title)}">\n<meta property="og:description" content="${escape(description)}">\n<meta property="og:type" content="website">\n${d.photo ? `<meta property="og:image" content="${escape(d.photo)}">\n` : ''}${css}\n${scripts}`;
+    const schema = profileSchema(d, department, origin);
+    const schemaHead = jsonLd(schema);
     const body = profileBody(item, sourceHash);
-    writeFileSync(join(outDir,path.slice(1)+'.html'), `<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n${head}</head><body>${body}</body></html>\n`);
+    writeFileSync(join(outDir,path.slice(1)+'.html'), `<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n${head}\n${schemaHead}</head><body>${body}</body></html>\n`);
     writeFileSync(join(outDir,'fragments',d.slug+'.html'),body+'\n');
-    manifest.pages.push({slug:d.slug, name:d.name, group:item.group, path, title, description, canonical:origin+path, includeInSitemap:true, head, body});
+    manifest.pages.push({slug:d.slug, name:d.name, group:item.group, path, title, description, canonical:origin+path, includeInSitemap:true, head, schema, schemaHead, body});
   }
   writeFileSync(join(outDir,'fragments/seocho-links.html'),directory(doctors)+'\n');
+  writeFileSync(join(outDir,'fragments/seocho-search-links.html'),searchDirectory(doctors,origin)+'\n');
   writeFileSync(join(outDir,'404.html'),`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없습니다 | 헬릭스</title>${css}</head><body><main class="helix-doctor-detail"><h1>페이지를 찾을 수 없습니다</h1><a href="/seocho#medical-team">서초 의료진 안내로 돌아가기</a></main></body></html>`);
   writeFileSync(join(outDir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   return manifest;

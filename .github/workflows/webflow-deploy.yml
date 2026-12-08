@@ -17,6 +17,8 @@ on:
       - 'internal-medicine/**'
       - 'seo-snippets/**'
       - 'scripts/build-doctor-pages.mjs'
+      - 'scripts/doctor-search.cjs'
+      - 'scripts/build-seo.js'
   workflow_dispatch:
 
 permissions:
