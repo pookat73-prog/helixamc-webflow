@@ -1,37 +1,20 @@
-/* ================================================================
-   HELIX AMC - 응급 증상 안내 페이지 BOOTSTRAP LOADER (v1.3 — renewal-bar 끔)
-   Webflow 응급 증상 안내 페이지 head 에 아래 두 줄만 붙이면 됨:
-
-   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-   <script src="https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@main/emergency/bootstrap.js"></script>
-   ================================================================ */
-
+/* HELIX emergency + menu immutable integration release.
+   Load this file with a full 40-character commit SHA, without async/defer.
+   Page-specific entry only; no Webflow Site Head/Footer changes required. */
 (function () {
   'use strict';
-
-  /* ─────────────────────────────────────────────────────────────
-     STAGING SELF-REDIRECT
-     ─────────────────────────────────────────────────────────────
-     Webflow 페이지 head 는 항상 @main/emergency/bootstrap.js 를
-     로드한다. 그래서 새 파일을 FILES 에 추가하는 변경은 @main 까지
-     머지해야 staging 에서도 동작했다 — staging 의미 무력화 문제.
-
-     이 블록이: 스테이징 도메인 (*.webflow.io) 이면 @staging 의 같은
-     bootstrap 을 한 번 더 불러서 그쪽 (최신 FILES) 로 실행한다.
-     두 번째 실행 (= @staging 에서 로드된 자기 자신) 은 플래그 보고
-     redirect 를 skip → 정상 진행. 결과적으로 staging 도메인에서는
-     @staging 의 bootstrap + FILES 배열이 작동.
-     ───────────────────────────────────────────────────────────── */
-  if (!window.__helixEmergencyBootstrapRedirected &&
-      /\.webflow\.io$/i.test(location.hostname)) {
-    window.__helixEmergencyBootstrapRedirected = true;
-    var __s = document.createElement('script');
-    __s.src = 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@staging/emergency/bootstrap.js?t=' +
-              Math.floor(Date.now() / 60000);
-    __s.async = false;
-    document.head.appendChild(__s);
-    return;
-  }
+  var source = document.currentScript && document.currentScript.src || '';
+  var match = source.match(/@([0-9a-f]{40})\/emergency\/bootstrap\.js(?:[?#]|$)/i);
+  if (!match) { console.error('[emergency-release] immutable entry required'); return; }
+  if (window.__helixEmergencyFixedBootstrapInit) return;
+  window.__helixEmergencyFixedBootstrapInit = true;
+  var release = match[1];
+  var base = '993a87611f8519a4801739f02616c8f9c17abbcf';
+  var root = 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@';
+  var changed = /^(?:emergency\/(?:emergency|modal|branch-cta)|home\/global\/hamburger)\.(?:js|css)$/;
+  window.HELIX_EMERGENCY_RELEASE = release;
+  // Unchanged symptom data continues to resolve at the original revision.
+  window.HELIX_REF = base;
 
   /* 첫 화면 이미지 우선 로드 — Webflow 가 모든 <img> 에 loading="lazy" 를
      자동으로 박아서 hero/상단 이미지가 늦게 뜨는 문제. */
@@ -67,10 +50,6 @@
       setTimeout(function () { mo.disconnect(); }, 5000);
     } catch (e) {}
   })();
-
-  var OWNER  = 'pookat73-prog';
-  var REPO   = 'helixamc-webflow';
-  var BRANCH = /\.webflow\.io$/i.test(location.hostname) ? 'staging' : 'main';
 
   var FILES = [
     /* 기기 오분류 교정 — 화면 폭을 바꾸므로 무엇보다 먼저 */
@@ -133,102 +112,31 @@
     'home/global/footer.js'
   ];
 
-  /* @<SHA> 주소는 그 자체로 "이 커밋의 이 파일" 이라 내용이 절대 안 바뀐다.
-     여기에 분 단위 ?t= 를 붙이면 1분마다 주소가 새것이 돼 브라우저/CDN 캐시가
-     통째로 무효화됨 → 방문자가 페이지를 옮길 때마다 파일 전체를 매번 다시
-     내려받게 되고, jsDelivr 도 매번 원본을 새로 떠오는 게 됨(트래픽 폭증).
-     배포하면 SHA 자체가 바뀌므로 버스터 없이도 새 코드는 항상 즉시 반영된다.
-     내용이 바뀔 수 있는 @branch 폴백일 때만 버스터를 붙인다. */
-  function cdn(ref, path) {
-    var q = /^[0-9a-f]{7,40}$/i.test(ref) ? '' : ('?t=' + Math.floor(Date.now() / 60000));
-    return 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + ref + '/' + path + q;
-  }
-
-  function injectCss(url, onerr) {
-    var link = document.createElement('link');
-    link.rel  = 'stylesheet';
-    link.href = url;
-    if (onerr) link.onerror = onerr;
-    document.head.appendChild(link);
-    return link;
-  }
-
-  function injectJs(url, onload, onerr) {
-    var s = document.createElement('script');
-    s.src   = url;
-    s.async = false;
-    if (onload) s.onload = onload;
-    if (onerr)  s.onerror = onerr;
-    document.head.appendChild(s);
-    return s;
-  }
-
+  function cdn(ref, path) { return root + ref + '/' + path; }
   function loadFile(path, ref) {
-    /* Ordinary visits never execute the inspector; avoid requesting it. */
-    if (path === 'global/ga-inspector.js' && !/[?&](ga-inspect|debug-ga)=1/.test(location.search)) {
-      return;
-    }
-    /* Retry if initial setup did not succeed. */
     var initialized = {
       'global/measure-gate.js': '__helixGateInit',
       'global/ga4-base.js': '__helixGA4Init',
       'global/session.js': '__helixSessionInit',
       'global/sheet-log.js': '__helixSheetLogInit'
     };
+
+    if (path === 'global/ga-inspector.js' && !/[?&](ga-inspect|debug-ga)=1/.test(location.search)) return;
     if (initialized[path] && window[initialized[path]]) return;
+    var css = /\.css$/.test(path);
+    var node = document.createElement(css ? 'link' : 'script');
     var url = cdn(ref, path);
-    var ext = path.split('.').pop();
-    var fallback = function () {
-      if (ref === BRANCH) {
-        console.warn('[emergency-bootstrap] failed even from @' + BRANCH + ':', path);
-        return;
-      }
-      console.warn('[emergency-bootstrap] SHA load failed for ' + path + ', retrying @' + BRANCH);
-      loadFile(path, BRANCH);
-    };
-    if (ext === 'css') injectCss(url, fallback);
-    else if (ext === 'js') injectJs(url, null, fallback);
+    if (css) { node.rel = 'stylesheet'; node.href = url; }
+    else { node.src = url; node.async = false; }
+    node.onerror = function () { console.error('[emergency-release] fixed asset failed:', path); };
+    document.head.appendChild(node);
   }
+  FILES.forEach(function (path) { loadFile(path, changed.test(path) ? release : base); });
 
-  function injectAll(ref) {
-    FILES.forEach(function (path) { loadFile(path, ref); });
+  // Own only this page's shared entry. Its unchanged footer guard then skips
+  // branch lookup; the pinned common loader fills only missing UI modules.
+  if (!window.__helixSharedUiEntry) {
+    window.__helixSharedUiEntry = true;
+    loadFile('global/bootstrap.js', base);
   }
-
-  /* ── 커밋 SHA 조회 (트래픽 절감) ───────────────────────────────
-     예전: 페이지를 열 때마다 /commits/<branch> 를 불렀다. 이 응답엔 그 커밋에서
-     바뀐 파일의 diff 가 통째로 실려 있어 한 번에 수 KB~수십 KB 다. 우리가 필요한
-     건 40자짜리 SHA 하나뿐인데 그 값 하나 얻자고 매번 그만큼을 받아왔다.
-     지금: SHA 만 들어 있는 /git/ref/heads/<branch>(수백 바이트) 를 쓰고, 받은
-     SHA 를 이 탭 안에서 60초 동안 재사용한다. 방문자가 여러 페이지를 둘러봐도
-     조회는 사실상 1회. 60초라 배포 직후 새로고침 검증에는 지장이 없다. */
-  var SHA_KEY = 'helix.sha.' + BRANCH;
-  var SHA_TTL = 60000;
-
-  function resolveSha(done, fail) {
-    try {
-      var c = JSON.parse(sessionStorage.getItem(SHA_KEY) || 'null');
-      if (c && c.sha && (Date.now() - c.t) < SHA_TTL) { done(c.sha); return; }
-    } catch (e) {}
-    var api = 'https://api.github.com/repos/' + OWNER + '/' + REPO +
-              '/git/ref/heads/' + BRANCH + '?t=' + Math.floor(Date.now() / 60000);
-    fetch(api, { headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-      .then(function (d) {
-        var sha = ((d.object && d.object.sha) || d.sha || '').substring(0, 10);
-        if (!sha) throw new Error('no sha in response');
-        try { sessionStorage.setItem(SHA_KEY, JSON.stringify({ sha: sha, t: Date.now() })); } catch (e) {}
-        done(sha);
-      })
-      .catch(fail);
-  }
-
-  resolveSha(function (sha) {
-    console.log('[emergency-bootstrap] loading commit', sha);
-    window.HELIX_REF = sha;
-    injectAll(sha);
-  }, function (err) {
-    console.warn('[emergency-bootstrap] SHA 조회 실패, @' + BRANCH + ' 로 폴백', err);
-    window.HELIX_REF = BRANCH;
-    injectAll(BRANCH);
-  });
 })();
