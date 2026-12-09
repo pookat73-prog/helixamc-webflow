@@ -89,8 +89,11 @@
     root.className = 'helix-branch-cta';
 
     var rowsHtml = BRANCHES.map(function (b) {
-      return '<a class="helix-branch-cta__row" href="#" data-branch="' + b.key + '">' +
-               '<img class="helix-branch-cta__logo" src="' + b.img + '" alt="' + b.alt + '" loading="lazy" decoding="async" />' +
+      return '<a class="helix-branch-cta__row" href="tel:' + b.tel.replace(/\D/g, '') + '" data-branch="' + b.key + '">' +
+               '<span class="helix-branch-cta__identity">' +
+                 '<img class="helix-branch-cta__logo" src="' + b.img + '" alt="' + b.alt + '" loading="lazy" decoding="async" />' +
+                 '<span class="helix-branch-cta__number">' + b.tel + '</span>' +
+               '</span>' +
                '<span class="helix-branch-cta__icons">' +
                  '<span class="helix-branch-cta__icon-btn" data-action="map" aria-label="' + b.name + ' 오시는 길">' + MAP_SVG + '</span>' +
                  '<span class="helix-branch-cta__icon-btn" data-action="call" aria-label="' + b.name + ' 전화 연결">' + PHONE_SVG + '</span>' +

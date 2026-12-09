@@ -203,6 +203,7 @@
                '<img class="helix-emergency-modal_branch-img" src="' + b.img + '" ' +
                  'alt="헬릭스동물메디컬센터 ' + b.name + '" loading="lazy" decoding="async" />' +
                '<span class="helix-emergency-modal_branch-phone">' + PHONE_SVG + '</span>' +
+               '<span class="helix-emergency-modal_branch-number">' + b.tel + '</span>' +
              '</a>';
     }).join('');
 
