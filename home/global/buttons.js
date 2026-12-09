@@ -311,7 +311,10 @@
               <div class="hx-guide__email-address"><span>자료 보내실 곳 · 서초 본원</span><button type="button" id="hx-copy-email" class="hx-guide__email-copy" aria-label="서초 본원 이메일 주소 복사: schelix@naver.com" title="이메일 주소를 누르면 복사됩니다"><span class="hx-guide__email-value">schelix@naver.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v13H8zM16 8V3H3v13h5"/></svg></button></div>
               <span class="hx-guide__copy-status" id="hx-copy-status" role="status"></span>
             </div>
-            <div class="hx-guide__email hx-guide__email--unconfirmed" id="hx-ilsan-mail" hidden><div><span>일산 분원 자료 전달</span><p>자료를 받을 이메일 주소를 전화로 확인해 주세요.</p></div><a class="hx-guide__text-link" href="tel:0319787575">수신 주소 문의 ↗</a></div>
+            <div class="hx-guide__email" id="hx-ilsan-mail" hidden>
+              <div class="hx-guide__email-address"><span>자료 보내실 곳 · 일산 분원</span><button type="button" id="hx-copy-ilsan-email" class="hx-guide__email-copy" aria-label="일산 분원 이메일 주소 복사: helix_amc@naver.com" title="이메일 주소를 누르면 복사됩니다"><span class="hx-guide__email-value">helix_amc@naver.com</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v13H8zM16 8V3H3v13h5"/></svg></button></div>
+              <span class="hx-guide__copy-status" id="hx-ilsan-copy-status" role="status"></span>
+            </div>
             </div>
           </div>
         </li>
@@ -431,21 +434,25 @@
       target.focus({preventScroll:true});
       trackGuide('send_click', guideContext('send_click', 'footer_send', {value: '#hx-prep-send'}));
     }));
-    const copyButton = document.getElementById('hx-copy-email');
-    const copyStatus = document.getElementById('hx-copy-status');
+    const emailCopies = [...dialog.querySelectorAll('.hx-guide__email-copy')].map(button => ({
+      button, status: button.closest('.hx-guide__email').querySelector('.hx-guide__copy-status')
+    }));
     const addressCopyButton = document.getElementById('hx-copy-address');
     const addressCopyStatus = document.getElementById('hx-address-copy-status');
     const addressText = document.getElementById('hx-branch-address');
     function resetCopy() {
-      copyButton.classList.remove('is-copied');
-      copyStatus.textContent = '';
+      emailCopies.forEach(({button, status}) => {
+        button.classList.remove('is-copied');
+        status.textContent = '';
+      });
       addressCopyButton.classList.remove('is-copied');
       addressCopyStatus.textContent = '';
     }
-    copyButton.addEventListener('click', async () => {
-      const params = guideContext('email_copy', 'step_02_email', {value: 'schelix@naver.com'});
+    emailCopies.forEach(({button: copyButton, status: copyStatus}) => copyButton.addEventListener('click', async () => {
+      const email = copyButton.querySelector('.hx-guide__email-value').textContent.trim();
+      const params = guideContext('email_copy', 'step_02_email', {value: email});
       try {
-        await navigator.clipboard.writeText('schelix@naver.com');
+        await navigator.clipboard.writeText(email);
         copyButton.classList.add('is-copied');
         copyStatus.textContent = '이메일 주소를 복사했습니다.';
         params.guide_result = 'success';
@@ -457,7 +464,7 @@
         params.conv = 0;
       }
       trackGuide('email_copy', params);
-    });
+    }));
     addressCopyButton.addEventListener('click', async () => {
       const params = guideContext('address_copy', 'step_03_address', {value: addressText.textContent.trim()});
       try {

@@ -13,6 +13,9 @@
     return;
   }
 
+  // Shared UI artwork keeps its existing immutable asset version.
+  window.__helixCommitSha = 'd2fadb70a899da2edad23dfec949560c3daf76d9';
+
   /* 진단용 로그 — 어떤 bootstrap 버전이 로드됐는지 콘솔로 확인 가능
      v3 = footer.css/.js 포함, v2 = 그 이전 */
   console.log('[helix-bootstrap] loader v3 (with footer interactions)');
@@ -249,6 +252,8 @@
   }
 
   function loadFile(path, ref, menuRetry) {
+    // Keep every existing home asset fixed; only the confirmed guide email module changes.
+    if (path !== 'home/global/buttons.js') ref = 'd2fadb70a899da2edad23dfec949560c3daf76d9';
     if (window.__helixSiteMeasurementOwns && window.__helixSiteMeasurementOwns(path)) { return; }
     /* Retry if initial setup did not succeed. */
     var initialized = {
