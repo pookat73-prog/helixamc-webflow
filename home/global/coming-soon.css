@@ -134,12 +134,12 @@
   #hx-hero-actions { gap:8px 6px; margin-bottom:-4px; }
   #hx-hero-actions .hx-hero-shortcut { padding:6px 10px; gap:6px; font-size:12px; }
   /* Extend the hit area to 44px while keeping the visible pill slim. */
-  #hx-hero-actions .hx-hero-shortcut::before { content:""; position:absolute; inset:-4px 0; border-radius:999px; }
+  #hx-hero-actions .hx-hero-shortcut::before { content:""; position:absolute; inset:-5px -1px; border-radius:999px; }
 }
 @media(max-width:767px) and (max-height:650px) {
   html[data-wf-page="69d0bdd30d54f23591313a96"] .blackframe_image-hero[data-hx-home-viewport] { padding-top:44px!important; }
   html[data-wf-page="69d0bdd30d54f23591313a96"] .blackframe_image-hero[data-hx-home-viewport] .home_contents { gap:2px!important; }
-  #hx-hero-actions { gap:6px; margin-bottom:6px; }
+  #hx-hero-actions { gap:8px 6px; margin-bottom:6px; }
 }
 
 /* HOME BRANCH QUICK ACCESS — approved desktop / mobile v12.
