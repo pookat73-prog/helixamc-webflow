@@ -114,14 +114,15 @@
 
 /* Hero shortcuts share one light outline and internal separators. */
 #hx-hero-actions, #hx-hero-actions * { box-sizing:border-box; }
-#hx-hero-actions { display:flex; flex-wrap:nowrap; gap:0; width:max-content; max-width:100%; margin:0 0 -10px; border:1px solid #8795a6; border-radius:999px; background:#0d1117; position:relative; z-index:2; font-family:'Noto Sans KR',sans-serif; }
-#hx-hero-actions .hx-hero-shortcut { position:relative; display:flex; align-items:center; justify-content:center; flex:0 0 auto; gap:0; width:auto; min-height:36px; padding:6px 12px; margin:0; border:0; border-radius:0; background:transparent; color:#e0e8f0; font:500 13px/1.4 'Noto Sans KR',sans-serif; letter-spacing:-.025em; text-decoration:none; white-space:nowrap; cursor:pointer; }
+#hx-hero-actions { display:flex; flex-wrap:nowrap; gap:0; width:max-content; max-width:100%; margin:-8px 0 0; border:1px solid transparent; border-radius:999px; background:linear-gradient(105deg,#102235,#0d141e 72%) padding-box,linear-gradient(105deg,#3c9fe3,#83aecb 50%,#52677e) border-box; box-shadow:0 0 12px rgba(0,117,214,.08),inset 0 1px 0 rgba(255,255,255,.04); transition:box-shadow 180ms ease; position:relative; z-index:2; font-family:'Noto Sans KR',sans-serif; }
+#hx-hero-actions .hx-hero-shortcut { position:relative; display:flex; align-items:center; justify-content:center; flex:0 0 auto; gap:0; width:auto; min-height:36px; padding:6px 12px; margin:0; border:0; border-radius:0; background:transparent; color:#e0e8f0; font:500 13px/1.4 'Noto Sans KR',sans-serif; letter-spacing:-.025em; text-decoration:none; white-space:nowrap; cursor:pointer; transition:background-color 160ms ease,color 160ms ease; }
 #hx-hero-actions .hx-hero-shortcut--primary { min-width:0; color:#8bccff; background:transparent; font-weight:500; box-shadow:none; }
 #hx-hero-actions .hx-hero-shortcut__arrow { display:none; }
 #hx-hero-actions > .hx-hero-shortcut:first-child { border-radius:999px 0 0 999px; }
 #hx-hero-actions > details > summary { border-radius:0 999px 999px 0; }
 #hx-hero-actions > .hx-hero-shortcut + .hx-hero-shortcut::after,
 #hx-hero-actions > details::before { content:""; position:absolute; left:0; top:50%; height:12px; border-left:1px solid #586574; transform:translateY(-50%); pointer-events:none; }
+#hx-hero-actions:hover, #hx-hero-actions:focus-within { box-shadow:0 0 16px rgba(0,117,214,.18),inset 0 1px 0 rgba(255,255,255,.05); }
 #hx-hero-actions .hx-hero-shortcut:hover { background:#15283b; }
 #hx-hero-actions .hx-hero-shortcut--primary:hover { background:#16324d; color:#b5dfff; }
 #hx-hero-actions a:focus-visible, #hx-hero-actions summary:focus-visible { outline:2px solid #75bdff; outline-offset:4px; }
@@ -135,7 +136,7 @@
 #hx-hero-actions .hx-hero-branch-picker__list a:hover { background:#20364c; }
 /* Discover HELIX inherits its original Webflow sizing and typography. */
 @media(max-width:767px) {
-  #hx-hero-actions { gap:0; margin-bottom:-4px; }
+  #hx-hero-actions { gap:0; margin:8px 0 0; }
   #hx-hero-actions .hx-hero-shortcut { padding:6px 7px; gap:0; font-size:12px; }
   /* Extend the hit area to 44px while keeping the visible pill slim. */
   #hx-hero-actions .hx-hero-shortcut::before { content:""; position:absolute; inset:-4px 0; border-radius:0; }
@@ -143,11 +144,19 @@
 @media(max-width:767px) and (max-height:650px) {
   html[data-wf-page="69d0bdd30d54f23591313a96"] .blackframe_image-hero[data-hx-home-viewport] { padding-top:44px!important; }
   html[data-wf-page="69d0bdd30d54f23591313a96"] .blackframe_image-hero[data-hx-home-viewport] .home_contents { gap:2px!important; }
-  #hx-hero-actions { gap:0; margin-bottom:6px; }
+  #hx-hero-actions { gap:0; margin-top:14px; }
+}
+
+@media(min-width:768px) and (max-height:700px) {
+  #hx-hero-actions { margin-top:4px; }
 }
 
 @media(max-width:359px) {
   #hx-hero-actions .hx-hero-shortcut { padding-right:4px; padding-left:4px; font-size:11px; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  #hx-hero-actions, #hx-hero-actions .hx-hero-shortcut { transition:none; }
 }
 
 /* HOME BRANCH QUICK ACCESS — approved desktop / mobile v12.

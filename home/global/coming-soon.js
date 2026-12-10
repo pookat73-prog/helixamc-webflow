@@ -900,7 +900,7 @@
       '<a class="discover-helix_button hx-hero-shortcut" href="/services"><span>진료과목 안내</span>' + arrow + '</a>' +
       '<details class="hx-hero-branch-picker"><summary class="discover-helix_button hx-hero-shortcut" aria-expanded="false"><span>예약·오시는 길</span>' + arrow + '</summary>' +
       '<div class="hx-hero-branch-picker__list"><a href="/seocho">서초 본원<span aria-hidden="true">→</span></a><a href="/ilsan">일산 분원<span aria-hidden="true">→</span></a></div></details>';
-    button.insertAdjacentElement('beforebegin', actions);
+    button.insertAdjacentElement('afterend', actions);
     var picker = actions.querySelector('details');
     var trigger = picker.querySelector('summary');
     picker.addEventListener('toggle', function () { trigger.setAttribute('aria-expanded', String(picker.open)); });
