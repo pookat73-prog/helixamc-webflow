@@ -2,6 +2,8 @@
 
 작업 전 [AGENTS.md](../AGENTS.md)와 [기술 제약](../CLAUDE.md)을 먼저 확인한다.
 
+화면·이미지·모션·UI/사용자 동선 변경은 아래 영역별 검사에 더해 [브라우저 검증 기준](browser-verification.md)의 Chromium·실제 WebKit PC/모바일 검사를 필수로 수행한다. 스테이징 후보와 운영 반영 뒤 실제 URL에서 확인한다. WebKit 미설치·실행 실패·검사 실패는 통과가 아니며 필수 결과가 없으면 해당 운영 반영을 보류한다. Android Chrome·iPhone Safari 실기기 여부는 각각 별도로 기록한다.
+
 | 변경 영역 | 영향 범위와 기존 검사 | 원복 단위 |
 | --- | --- | --- |
 | 공통 메뉴·예약·스크롤 | 공통 모듈을 실제로 사용하는 페이지와 사용하지 않는 예외를 확인한다. `node scripts/check-site-quality.mjs`, `node scripts/test-floating-cta-focus.mjs`, `node scripts/test-floating-cta-submit.mjs`와 영향 페이지의 모달 열기·닫기·포커스·스크롤 복귀를 확인한다. | 공통 자산과 이를 선택하는 코드 설정의 이전 조합 |
@@ -16,5 +18,5 @@
 1. 게시 대상과 현재 실제 자산, 배포 후보, 변경 범위 및 원복 자료의 대응을 확인한다.
 2. 새 파일과 디렉터리가 로더 목록과 배포 워크플로의 경로 필터에 포함되는지 확인한다. CDN의 실제 고정 URL 응답과 자산 해시를 [Site Quality Checks](../.github/workflows/site-quality.yml) 및 영향 기능의 기존 검사 결과와 대조한다.
 3. 게시 범위와 원복 가능성을 수동으로 검토한다. GitHub 검사와 별개로 Webflow 게시 승인 범위를 확인한다.
-4. 승인된 대상만 게시한 뒤 공개 HTML, 실제 응답·로더, 영향받는 동작을 확인한다. 검증 결과에 실행환경과 미확인 범위를 명시한다.
+4. 승인된 대상만 게시한 뒤 공개 HTML, 실제 응답·로더, 영향받는 동작을 확인한다. 화면·UI 영향 변경은 Chromium과 실제 WebKit으로 운영 재확인하고 엔진·버전, PC/모바일 크기, 캡처·로그를 남긴다. Android Chrome·iPhone Safari 실기기는 각각 기기·OS·브라우저 버전 또는 미검증 사유를 기록한다.
 5. 원복은 변경 범위에 맞춰 승인된 항목과 묶인 조합만 되돌린다. 이전 자산과 동작을 게시 직후 확인한다.
