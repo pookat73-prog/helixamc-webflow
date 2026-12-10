@@ -874,8 +874,8 @@
     setInterval(tick, 1000);
   }
 
-  function mountHeroMilestones() {
-    if (document.getElementById('hx-hero-milestones')) return;
+  function mountHeroActions() {
+    if (document.getElementById('hx-hero-actions')) return;
     var slogan = document.querySelector('.home_slogan');
     var button = document.querySelector('.bt-box-1');
     if (!slogan || !button || slogan.parentElement !== button.parentElement) return;
@@ -890,19 +890,30 @@
       slogan.insertAdjacentElement('afterend', summary);
     }
 
-    var milestones = document.createElement('ul');
-    milestones.id = 'hx-hero-milestones';
-    milestones.setAttribute('aria-label', '의료 인프라 도입 연혁');
-    milestones.innerHTML =
-      '<li><time datetime="2012">2012</time><span>1.5T MRI · 16ch MDCT</span></li>' +
-      '<li><time datetime="2018">2018</time><span>160-slice CT</span></li>' +
-      '<li><time datetime="2026">2026</time><span>Hybrid OR</span></li>' +
-      '';
-    summary.insertAdjacentElement('afterend', milestones);
+    var actions = document.createElement('nav');
+    actions.id = 'hx-hero-actions';
+    actions.setAttribute('aria-label', '빠른 진료 안내');
+    actions.setAttribute('data-measure-section', 'hero');
+    var arrow = '<span class="hx-hero-shortcut__arrow" aria-hidden="true"></span>';
+    actions.innerHTML =
+      '<a class="discover-helix_button hx-hero-shortcut hx-hero-shortcut--primary" href="/symptoms"><span>응급 증상 안내</span>' + arrow + '</a>' +
+      '<a class="discover-helix_button hx-hero-shortcut" href="/services"><span>진료과목 안내</span>' + arrow + '</a>' +
+      '<details class="hx-hero-branch-picker"><summary class="discover-helix_button hx-hero-shortcut" aria-expanded="false"><span>예약·오시는 길</span>' + arrow + '</summary>' +
+      '<div class="hx-hero-branch-picker__list"><a href="/seocho">서초 본원<span aria-hidden="true">→</span></a><a href="/ilsan">일산 분원<span aria-hidden="true">→</span></a></div></details>';
+    button.insertAdjacentElement('beforebegin', actions);
+    var picker = actions.querySelector('details');
+    var trigger = picker.querySelector('summary');
+    picker.addEventListener('toggle', function () { trigger.setAttribute('aria-expanded', String(picker.open)); });
+    picker.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && picker.open) { picker.open = false; trigger.focus(); }
+    });
+    document.addEventListener('click', function (event) {
+      if (picker.open && !picker.contains(event.target)) picker.open = false;
+    });
   }
 
   function revealHeroWhenReady() {
-    if (!heroReady || !document.getElementById('hx-hero-milestones') ||
+    if (!heroReady || !document.getElementById('hx-hero-actions') ||
         !document.getElementById('hx-branch-quickbar')) return;
     if (typeof window.__hxHomeFirstpaintReveal === 'function') {
       window.__hxHomeFirstpaintReveal();
@@ -971,7 +982,7 @@
      Keep the first-paint cover until its font and layout checks have passed;
      the existing fade should then be visible, rather than play behind a cover. */
   function prepareHeroLayout() {
-    mountHeroMilestones();
+    mountHeroActions();
     mountQuickbar();
   }
   function afterHero() {
@@ -991,3 +1002,4 @@
   }
   setTimeout(afterHero, 6500);
 })();
+
