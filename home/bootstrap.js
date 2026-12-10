@@ -252,8 +252,11 @@
   }
 
   function loadFile(path, ref, menuRetry) {
-    // Keep every existing home asset fixed; only the confirmed guide email module changes.
-    if (path !== 'home/global/buttons.js') ref = 'd2fadb70a899da2edad23dfec949560c3daf76d9';
+    // H01 changes only the hero information module; retain every other selected asset.
+    if (path === 'home/global/buttons.js') ref = 'e1f0276e87c6097bd57f49490a38479542a12ab9';
+    else if (path !== 'home/global/coming-soon.js' && path !== 'home/global/coming-soon.css') {
+      ref = 'd2fadb70a899da2edad23dfec949560c3daf76d9';
+    }
     if (window.__helixSiteMeasurementOwns && window.__helixSiteMeasurementOwns(path)) { return; }
     /* Retry if initial setup did not succeed. */
     var initialized = {

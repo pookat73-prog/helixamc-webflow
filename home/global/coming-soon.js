@@ -880,6 +880,14 @@
     var button = document.querySelector('.bt-box-1');
     if (!slogan || !button || slogan.parentElement !== button.parentElement) return;
 
+    var summary = document.getElementById('hx-home-hero-info');
+    if (!summary) {
+      summary = document.createElement('p');
+      summary.id = 'hx-home-hero-info';
+      summary.textContent = '서초 24시 연중무휴 응급 · 일산 · AAHA 인증';
+      slogan.insertAdjacentElement('afterend', summary);
+    }
+
     var milestones = document.createElement('ul');
     milestones.id = 'hx-hero-milestones';
     milestones.setAttribute('aria-label', '의료 인프라 도입 연혁');
@@ -888,7 +896,7 @@
       '<li><time datetime="2018">2018</time><span>160-slice CT</span></li>' +
       '<li><time datetime="2026">2026</time><span>Hybrid OR</span></li>' +
       '';
-    slogan.insertAdjacentElement('afterend', milestones);
+    summary.insertAdjacentElement('afterend', milestones);
   }
 
   function revealHeroWhenReady() {
