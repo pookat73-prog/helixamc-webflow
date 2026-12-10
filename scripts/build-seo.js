@@ -262,15 +262,6 @@ function buildAbout() {
   const url = HOSPITAL.origin + '/discover-helix';
   const graph = [
     {
-      '@type': 'AboutPage',
-      '@id': url + '#page',
-      url,
-      name: '헬릭스동물메디컬센터 소개',
-      inLanguage: 'ko',
-      mainEntity: { '@id': `${HOSPITAL.origin}/#org` },
-      isPartOf: { '@id': `${HOSPITAL.origin}/#website` },
-    },
-    {
       '@type': 'MedicalOrganization',
       '@id': `${HOSPITAL.origin}/#org`,
       name: HOSPITAL.nameKo,
