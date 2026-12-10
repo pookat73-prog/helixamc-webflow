@@ -252,6 +252,9 @@
   }
 
   function loadFile(path, ref, menuRetry) {
+    // Reuse the shared loader's existing footer owner across immutable versions.
+    if (path === 'home/global/footer.js' &&
+        document.querySelector('script[src*="/home/global/footer.js"]')) return;
     // The Home Head owns these two tags before the shared loader can race it.
     if ((path === 'home/global/coming-soon.css' || path === 'home/global/coming-soon.js') &&
         document.querySelector('[data-hx-home-info-owner="' + path + '"]')) return;
