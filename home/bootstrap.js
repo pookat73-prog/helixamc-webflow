@@ -252,6 +252,9 @@
   }
 
   function loadFile(path, ref, menuRetry) {
+    // The Home Head owns these two tags before the shared loader can race it.
+    if ((path === 'home/global/coming-soon.css' || path === 'home/global/coming-soon.js') &&
+        document.querySelector('[data-hx-home-info-owner="' + path + '"]')) return;
     // H01 changes only the hero information module; retain every other selected asset.
     if (path === 'home/global/buttons.js') ref = 'e1f0276e87c6097bd57f49490a38479542a12ab9';
     else if (path !== 'home/global/coming-soon.js' && path !== 'home/global/coming-soon.css') {
