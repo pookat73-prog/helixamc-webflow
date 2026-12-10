@@ -17,13 +17,22 @@ on:
       - 'internal-medicine/**'
       - 'seo-snippets/**'
       - 'scripts/build-doctor-pages.mjs'
+      - 'scripts/check-cdn-assets.sh'
+      - '.github/workflows/webflow-deploy.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write   # _all.json 자동 커밋용
+  contents: read
 
 jobs:
+  quality:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'
+    uses: ./.github/workflows/site-quality.yml
+
   deploy:
+    needs: quality
+    permissions:
+      contents: write   # 생성 파일 자동 커밋용
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,8 +41,7 @@ jobs:
       - name: Rebuild doctors bundle (_all.json)
         run: |
           # 의료진 개별 JSON 들을 하나의 _all.json 으로 합쳐 jsDelivr 라운드트립
-          # 39회 → 1회 로 줄임. 변경 있으면 자동 커밋·푸시 후 워크플로우는 그대로
-          # 새 SHA 기준으로 계속 진행.
+          # 39회 → 1회로 줄임. 생성 파일을 푸시하면 아래 CDN 검사는 새 SHA를 사용한다.
           node scripts/build-doctors-bundle.js
           if ! git diff --quiet -- seocho/doctors/data/_all.json; then
             git config user.name  "github-actions[bot]"
@@ -41,7 +49,7 @@ jobs:
             git add seocho/doctors/data/_all.json
             git commit -m "chore(doctors): rebuild _all.json bundle [auto]"
             git push origin HEAD:${GITHUB_REF_NAME}
-            echo "→ _all.json 변경 감지·자동 커밋. 새 커밋이 본 워크플로우를 재트리거함."
+            echo "→ _all.json 변경 감지·자동 커밋."
           else
             echo "→ _all.json 변경 없음 (개별 JSON 변경 없는 푸시)"
           fi
@@ -70,7 +78,7 @@ jobs:
             git add seo-snippets/
             git commit -m "chore(seo): rebuild seo-snippets [auto]"
             git push origin HEAD:${GITHUB_REF_NAME}
-            echo "→ seo-snippets 변경 감지·자동 커밋. 새 커밋이 본 워크플로우를 재트리거함."
+            echo "→ seo-snippets 변경 감지·자동 커밋."
           else
             echo "→ seo-snippets 실질 변경 없음"
           fi
@@ -88,13 +96,8 @@ jobs:
       - name: Determine target ref
         id: ref
         run: |
-          # 푸시된 브랜치 이름 추출. workflow_dispatch 면 main 기본.
-          BRANCH="${GITHUB_REF_NAME:-main}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -z "$BRANCH" ]; then
-            BRANCH="main"
-          fi
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
-          echo "→ deploying for branch: $BRANCH"
+          echo "branch=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Build reference head code (main only)
         if: steps.ref.outputs.branch == 'main'
@@ -245,27 +248,13 @@ jobs:
             "seo-snippets/surgery.html"
             "seo-snippets/diagnostic-imaging.html"
           )
-          FAILED=0
-          for f in "${FILES[@]}"; do
-            printf "Purging @${REF}/%s → " "$f"
-            code=$(curl -s -o /tmp/purge_out.txt -w "%{http_code}" "${BASE}/${f}")
-            echo "HTTP $code"
-            if [ "$code" != "200" ]; then
-              echo "  body: $(cat /tmp/purge_out.txt)"
-              FAILED=$((FAILED + 1))
-            fi
-          done
-          if [ $FAILED -gt 0 ]; then
-            echo "⚠️ 퍼지 실패 ${FAILED}건 — bootstrap.js는 드물게 변경되므로 보통 괜찮음"
-          else
-            echo "✅ bootstrap.js 캐시 퍼지 완료 (@${REF})"
-          fi
+          bash scripts/check-cdn-assets.sh "$BASE" "${FILES[@]}"
 
       - name: Warm up jsDelivr for new commit SHA
         run: |
           # jsDelivr 은 SHA URL 을 lazy 인덱싱. 사용자 도달 전 미리 fetch 해서
           # 즉시 200 OK 보장.
-          SHA="${{ github.sha }}"
+          SHA="${{ steps.ref.outputs.sha }}"
           BASE="https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@${SHA}"
           FILES=(
             "global/viewport-fix.js"
@@ -367,65 +356,21 @@ jobs:
           # 시점에 lazy fetch — 페이지 로드 차단 안 함. 첫 클릭 시 jsDelivr lazy
           # 인덱싱 약간 지연 가능하나, 두번째 클릭부터 캐시 hit. 일괄 워밍업
           # 비용 vs 이득 작아 생략.
-          FAILED=0
-          for f in "${FILES[@]}"; do
-            printf "Warming /%s → " "$f"
-            code=$(curl -s -o /dev/null -w "%{http_code}" "${BASE}/${f}")
-            echo "HTTP $code"
-            if [ "$code" != "200" ]; then
-              FAILED=$((FAILED + 1))
-            fi
-          done
-          if [ $FAILED -gt 0 ]; then
-            echo "⚠️ $FAILED 파일 워밍업 실패 — 재시도..."
-            sleep 15
-            FAILED2=0
-            for f in "${FILES[@]}"; do
-              code=$(curl -s -o /dev/null -w "%{http_code}" "${BASE}/${f}")
-              if [ "$code" != "200" ]; then
-                echo "  여전히 실패: $f (HTTP $code)"
-                FAILED2=$((FAILED2 + 1))
-              fi
-            done
-            if [ $FAILED2 -gt 0 ]; then
-              echo "⚠️ 재시도 후에도 $FAILED2 파일 미인덱싱"
-            else
-              echo "✅ 재시도 후 워밍업 완료"
-            fi
-          else
-            echo "✅ 모든 콘텐츠 파일 jsDelivr 워밍업 완료"
-          fi
+          bash scripts/check-cdn-assets.sh "$BASE" "${FILES[@]}"
 
       - name: Summary
         if: always()
+        env:
+          CDN_STATUS: ${{ job.status }}
+          ASSET_SHA: ${{ steps.ref.outputs.sha }}
         run: |
-          REF="${{ steps.ref.outputs.branch }}"
           {
-            echo "## ✅ Webflow CDN Auto Deploy"
+            echo "## Webflow CDN Auto Deploy"
             echo ""
-            echo "**대상 ref**: \`@${REF}\`"
-            echo "**커밋**: \`${{ github.sha }}\`"
+            echo "**대상 ref**: \`@$GITHUB_REF_NAME\`"
+            echo "**검사한 입력 커밋**: \`$GITHUB_SHA\`"
+            echo "**대상 CDN 커밋**: \`${ASSET_SHA:-미확정}\`"
+            echo "**CDN 작업 결과**: $CDN_STATUS"
             echo ""
-            if [ "$REF" = "staging" ]; then
-              echo "→ Webflow 스테이징 사이트(\`*.webflow.io\`)에만 반영됨. 정식 사이트는 무영향."
-            else
-              echo "→ 정식 사이트에 반영됨."
-            fi
-            echo ""
-            echo "---"
-            echo ""
-            echo "### 📌 배포 흐름"
-            echo ""
-            echo "- 개발 작업 → \`staging\` 브랜치 머지 → 스테이징 사이트 검증"
-            echo "- 검증 OK → \`staging\` → \`main\` 머지(PR) → 정식 반영"
-            echo ""
-            echo "bootstrap.js 가 hostname 으로 분기:"
-            echo "- \`*.webflow.io\` (스테이징 도메인) → \`@staging\` 로드"
-            echo "- 그 외 (정식 도메인) → \`@main\` 로드"
-            echo ""
-            echo "### 📌 **최초 1회만** Webflow 양 사이트 모두 동일 head code 사용:"
-            echo ""
-            echo '```html'
-            cat /tmp/head_cdn.txt 2>/dev/null || echo "<!-- main 배포 시 생성됨 -->"
-            echo '```'
+            echo "공개 페이지의 자산 선택과 Webflow 게시 상태는 별도 확인합니다."
           } >> $GITHUB_STEP_SUMMARY

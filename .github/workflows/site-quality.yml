@@ -10,6 +10,7 @@ on:
       - main
       - staging
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -33,6 +34,9 @@ jobs:
 
       - name: Test About loading priority and version lookup failures
         run: node scripts/test-about-bootstrap.mjs
+
+      - name: Test loader requests and duplicate initialization guards
+        run: node scripts/test-performance-loader-requests.mjs
 
       - name: Test floating CTA Firebase submission
         run: node scripts/test-floating-cta-submit.mjs
@@ -58,3 +62,27 @@ jobs:
 
       - name: Test floating CTA keyboard focus
         run: node scripts/test-floating-cta-focus.mjs
+
+  browser:
+    name: Browser smoke (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser test dependencies
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/helix-browser" --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0 gsap@3.12.2
+          "$RUNNER_TEMP/helix-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Check menu and appointment dialog on desktop and mobile
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: NODE_PATH="$RUNNER_TEMP/helix-browser/node_modules" node --test tests/browser/shared-ui.test.cjs
