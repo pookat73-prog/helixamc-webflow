@@ -884,7 +884,9 @@
     if (!summary) {
       summary = document.createElement('p');
       summary.id = 'hx-home-hero-info';
-      summary.textContent = '서초 24시 연중무휴 응급 · 일산 · AAHA 인증';
+      summary.innerHTML =
+        '<span class="hx-home-hero-info__availability">서초·일산 24시 응급 · 연중무휴</span> ' +
+        '<span class="hx-home-hero-info__credential">서초 본원 AAHA 인증</span>';
       slogan.insertAdjacentElement('afterend', summary);
     }
 
