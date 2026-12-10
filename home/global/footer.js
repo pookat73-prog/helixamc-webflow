@@ -511,7 +511,8 @@
     var mo = new MutationObserver(function () {
       if (!initialized) init();
     });
-    mo.observe(document.body, { childList: true, subtree: true });
+    // The script can finish loading in <head> before <body> is parsed.
+    mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
     /* 10s 후 observer 해제 (메모리 절약) */
     setTimeout(function () { mo.disconnect(); }, 10000);
   }
