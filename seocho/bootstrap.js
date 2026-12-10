@@ -101,6 +101,20 @@
   var REPO   = 'helixamc-webflow';
   var BRANCH = /\.webflow\.io$/i.test(location.hostname) ? 'staging' : 'main';
 
+  /* Claim only Seocho's menu path before the asynchronous revision lookup.
+     The non-JavaScript type reserves ownership without fetching/executing it;
+     the shared loader already respects script[src] paths across revisions.
+     Replace the marker at the original FILES slot, preserving execution order. */
+  var SEOCHO_MENU = /^\/seocho\/?$/.test(location.pathname) ?
+    cdn('0afe2dae3e9a54be82b2ef715ccbb5650d4a3e19', 'home/global/hamburger.js') : null;
+  var menuReservation = null;
+  if (SEOCHO_MENU) {
+    menuReservation = document.createElement('script');
+    menuReservation.type = 'application/x-helix-menu-reservation';
+    menuReservation.src = SEOCHO_MENU;
+    document.head.appendChild(menuReservation);
+  }
+
   var FILES = [
     /* 기기 오분류 교정 — 화면 폭을 바꾸므로 무엇보다 먼저 */
     'global/viewport-fix.js',
@@ -213,9 +227,19 @@
       'global/sheet-log.js': '__helixSheetLogInit'
     };
     if (initialized[path] && window[initialized[path]]) return;
-    var url = cdn(ref, path);
+    /* Only Seocho selects the already-verified GSAP-safe menu revision.
+       Leave every other module and its revision/fallback unchanged. */
+    var pinnedMenu = /^\/seocho\/?$/.test(location.pathname) &&
+      path === 'home/global/hamburger.js';
+    var url = pinnedMenu ? SEOCHO_MENU : cdn(ref, path);
     var ext = path.split('.').pop();
     var fallback = function () {
+      /* Retrying @main would either request this same pin again or silently
+         restore the unsafe menu. Keep a failed pin bounded and observable. */
+      if (pinnedMenu) {
+        console.warn('[seocho-bootstrap] fixed menu load failed:', url);
+        return;
+      }
       if (ref === BRANCH) {
         console.warn('[seocho-bootstrap] failed even from @' + BRANCH + ':', path);
         return;
@@ -224,7 +248,13 @@
       loadFile(path, BRANCH);
     };
     if (ext === 'css') injectCss(url, fallback);
-    else if (ext === 'js') injectJs(url, null, fallback);
+    else if (ext === 'js') {
+      if (pinnedMenu && menuReservation) {
+        menuReservation.remove();
+        menuReservation = null;
+      }
+      injectJs(url, null, fallback);
+    }
   }
 
   function injectAll(ref) {
