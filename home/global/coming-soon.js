@@ -875,30 +875,54 @@
   }
 
   function mountHeroMilestones() {
-    if (document.getElementById('hx-hero-milestones')) return;
+    if (document.getElementById('hx-home-actions')) return;
     var slogan = document.querySelector('.home_slogan');
     var button = document.querySelector('.bt-box-1');
     if (!slogan || !button || slogan.parentElement !== button.parentElement) return;
 
-    var summary = document.getElementById('hx-home-hero-info');
-    if (!summary) {
-      summary = document.createElement('p');
-      summary.id = 'hx-home-hero-info';
-      summary.innerHTML =
-        '<span class="hx-home-hero-info__availability">서초·일산 24시 응급 · 연중무휴</span> ' +
-        '<span class="hx-home-hero-info__credential">서초 본원 AAHA 인증</span>';
-      slogan.insertAdjacentElement('afterend', summary);
-    }
+    var summary = document.createElement('p');
+    summary.id = 'hx-home-hero-info';
+    summary.innerHTML = '<span class="hx-home-hero-info__availability">서초·일산 24시 응급 · 연중무휴</span>';
+    slogan.insertAdjacentElement('afterend', summary);
 
-    var milestones = document.createElement('ul');
-    milestones.id = 'hx-hero-milestones';
-    milestones.setAttribute('aria-label', '의료 인프라 도입 연혁');
-    milestones.innerHTML =
+    var actions = document.createElement('nav');
+    actions.id = 'hx-home-actions';
+    actions.setAttribute('aria-label', '주요 진료 안내');
+    actions.setAttribute('data-measure-section', 'hero');
+    button.parentNode.insertBefore(actions, button);
+    actions.appendChild(button);
+    var emergency = button.querySelector('a');
+    emergency.setAttribute('href', '/symptoms');
+    emergency.querySelector('.div-block-13').textContent = '지금 응급인가요';
+    actions.insertAdjacentHTML('beforeend',
+      '<a class="hx-home-action" href="/services">진료과목 안내</a>' +
+      '<details class="hx-home-branches"><summary class="hx-home-action" aria-expanded="false">예약·오시는 길 <span aria-hidden="true">⌄</span></summary>' +
+      '<div class="hx-home-branches__list"><a href="/seocho">서초 본원 <span aria-hidden="true">→</span></a><a href="/ilsan">일산 분원 <span aria-hidden="true">→</span></a></div></details>');
+    var branches = actions.querySelector('details');
+    var toggle = branches.querySelector('summary');
+    branches.addEventListener('toggle', function () { toggle.setAttribute('aria-expanded', String(branches.open)); });
+    branches.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && branches.open) { branches.open = false; toggle.focus(); }
+    });
+    document.addEventListener('click', function (event) {
+      if (branches.open && !branches.contains(event.target)) branches.open = false;
+    });
+  }
+
+  function mountHomeInfrastructure(bar) {
+    if (document.getElementById('hx-home-infrastructure')) return;
+    var section = document.createElement('section');
+    section.id = 'hx-home-infrastructure';
+    section.setAttribute('aria-labelledby', 'hx-home-infrastructure-title');
+    section.innerHTML = '<div class="hx-infra__inner"><div class="hx-infra__equipment">' +
+      '<h2 id="hx-home-infrastructure-title">헬릭스의 의료 인프라</h2>' +
+      '<ul id="hx-hero-milestones" aria-label="의료 인프라 도입 연혁">' +
       '<li><time datetime="2012">2012</time><span>1.5T MRI · 16ch MDCT</span></li>' +
       '<li><time datetime="2018">2018</time><span>160-slice CT</span></li>' +
-      '<li><time datetime="2026">2026</time><span>Hybrid OR</span></li>' +
-      '';
-    summary.insertAdjacentElement('afterend', milestones);
+      '<li><time datetime="2026">2026</time><span>Hybrid OR</span></li></ul></div>' +
+      '<div class="hx-infra__credential"><p>서초 본원</p><a href="/aaha-cert">AAHA 인증 <span aria-hidden="true">↗</span></a>' +
+      '<a class="hx-infra__discover" href="/discover-helix">헬릭스 소개 보기 <span aria-hidden="true">→</span></a></div></div>';
+    bar.insertAdjacentElement('afterend', section);
   }
 
   function revealHeroWhenReady() {
@@ -923,7 +947,8 @@
     }
     var hero = document.querySelector('.blackframe_image-hero');
     var specialty = document.querySelector('.home_background_2');
-    if (document.getElementById('hx-branch-quickbar')) return;
+    var existingBar = document.getElementById('hx-branch-quickbar');
+    if (existingBar) { mountHomeInfrastructure(existingBar); return; }
     if (!hero || !specialty || hero.nextElementSibling !== specialty) return;
 
     var bar = document.createElement('section');
@@ -939,6 +964,7 @@
       BRANCHES.map(mobileBranch).join('') + '</div><span aria-hidden="true"></span>' +
       '<a class="hx-qb__svicc-box" data-qb-branch="svicc" data-qb-action="detail" href="https://www.svicc.co.kr/" aria-label="서울동물영상종양센터 안내"><span class="hx-qb__mobile-name">서울동물<wbr>영상종양센터</span><span class="hx-qb__mobile-guide">센터 안내 <b aria-hidden="true">→</b></span></a></div></div>';
     hero.insertAdjacentElement('afterend', bar);
+    mountHomeInfrastructure(bar);
 
     /* The line is behind this surface, while the existing fixed header must
        stay visible above it. Clip only this bar where it meets that header. */
@@ -956,6 +982,11 @@
       var barRect = bar.getBoundingClientRect();
       var clip = Math.min(barRect.height, Math.max(0, headerBottom - barRect.top));
       bar.style.setProperty('--hx-qb-header-clip', clip + 'px');
+      var infrastructure = document.getElementById('hx-home-infrastructure');
+      if (infrastructure) {
+        var infraRect = infrastructure.getBoundingClientRect();
+        infrastructure.style.setProperty('--hx-infra-header-clip', Math.min(infraRect.height, Math.max(0, headerBottom - infraRect.top)) + 'px');
+      }
     }
     function scheduleHeaderClip() {
       if (!clipFrame) clipFrame = requestAnimationFrame(updateHeaderClip);
@@ -991,3 +1022,4 @@
   }
   setTimeout(afterHero, 6500);
 })();
+

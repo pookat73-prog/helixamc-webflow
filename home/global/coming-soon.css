@@ -80,81 +80,57 @@
   .blackframe_image-hero[data-hx-home-viewport] .home_slogan { font-size: clamp(24px, 6vh, 33.6px); line-height: 1.3; }
 }
 
-/* H01: both branches operate around the clock; AAHA belongs to Seocho only. */
-#hx-home-hero-info {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  max-width: 100%;
-  margin: -18px 0 -16px;
-  font-family: 'Noto Sans KR', sans-serif;
-  text-align: left;
-  word-break: keep-all;
-  overflow-wrap: normal;
-}
-#hx-home-hero-info .hx-home-hero-info__availability {
-  color: #e0e8f0;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: -0.025em;
-}
-#hx-home-hero-info .hx-home-hero-info__credential {
-  color: #b8cad9;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 0;
-}
-@media (max-width: 767px) {
-  #hx-home-hero-info { margin: 0; gap: 5px; }
-}
-
-/* HOME HERO MILESTONES — supporting evidence inside the existing text block. */
-#hx-hero-milestones,
-#hx-hero-milestones * { box-sizing: border-box; }
-#hx-hero-milestones {
-  width: clamp(190px, 18vw, 300px);
-  margin: 10px 0 -14px;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-  list-style: none;
-  font-family: 'peridot-pe-variable', sans-serif;
-  color: rgba(244,247,251,.82);
-}
-#hx-hero-milestones li {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
-  column-gap: 9px;
-  align-items: baseline;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.32;
-  letter-spacing: -.015em;
-}
-#hx-hero-milestones time {
-  color: rgba(207,219,230,.86);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: .04em;
-}
-#hx-hero-milestones span {
-  min-width: 0;
-  color: rgba(244,247,251,.88);
-  font-weight: 400;
-}
-#hx-hero-milestones li { text-shadow: 0 1px 2px rgba(0,0,0,.3); }
-@media (max-width: 767px) {
-  #hx-hero-milestones {
-    width: min(260px, 70vw);
-    margin: 10px 0 2px;
-    gap: 7px;
+/* Home: one operating-hours line and three clear actions. */
+#hx-home-hero-info { box-sizing:border-box; max-width:100%; margin:-8px 0 0; font-family:'Noto Sans KR',sans-serif; text-align:left; word-break:keep-all; }
+#hx-home-hero-info .hx-home-hero-info__availability { color:#e0e8f0; font-size:16px; font-weight:500; line-height:1.5; letter-spacing:-.025em; }
+#hx-home-actions, #hx-home-actions * { box-sizing:border-box; }
+#hx-home-actions { display:flex; align-items:stretch; gap:12px; font-family:'Noto Sans KR',sans-serif; position:relative; z-index:2; width:max-content; max-width:100%; }
+#hx-home-actions .bt-box-1 { flex:0 0 auto; border-radius:10px; margin:0; }
+#hx-home-actions .discover-helix_button { min-height:48px; min-width:148px; padding:0 16px; gap:12px; border-radius:10px; display:flex; justify-content:space-between; }
+#hx-home-actions .div-block-13 { font-family:'Noto Sans KR',sans-serif; font-size:14px; font-weight:600; line-height:1.4; letter-spacing:-.025em; color:#0075d6; white-space:nowrap; }
+#hx-home-actions .hx-home-action { min-height:48px; padding:0 15px; border:1px solid #59616c; border-radius:10px; background:rgba(13,17,23,.82); color:#edf3f9; font-size:14px; font-weight:500; line-height:1.4; letter-spacing:-.025em; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; cursor:pointer; }
+#hx-home-actions a:focus-visible, #hx-home-actions summary:focus-visible { outline:2px solid #75bdff; outline-offset:4px; }
+#hx-home-actions .hx-home-action:hover { border-color:#94bddf; background:#15283b; }
+#hx-home-actions details { position:relative; }
+#hx-home-actions summary { list-style:none; }
+#hx-home-actions summary::-webkit-details-marker { display:none; }
+#hx-home-actions .hx-home-branches__list { position:absolute; z-index:5; top:calc(100% + 8px); right:0; min-width:164px; padding:6px; border:1px solid #59616c; border-radius:10px; background:#101b27; box-shadow:0 8px 24px #0008; }
+#hx-home-actions .hx-home-branches__list a { display:flex; justify-content:space-between; align-items:center; min-height:44px; padding:0 12px; color:#edf3f9; font-size:14px; text-decoration:none; border-radius:6px; }
+#hx-home-actions .hx-home-branches__list a:hover { background:#20364c; }
+/* Supporting evidence belongs below the first screen, with its branch scope explicit. */
+#hx-home-infrastructure, #hx-home-infrastructure * { box-sizing:border-box; }
+#hx-home-infrastructure { position:relative; z-index:1000; clip-path:inset(var(--hx-infra-header-clip,0px) 0 0); background:#0d1117; color:#e0e8f0; font-family:'Noto Sans KR',sans-serif; padding:48px 0; }
+#hx-home-infrastructure .hx-infra__inner { width:63.1667vw; margin:auto; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:40px; }
+#hx-home-infrastructure h2 { margin:0 0 24px; font-size:20px; line-height:1.5; font-weight:500; letter-spacing:-.035em; }
+#hx-hero-milestones { display:flex; flex-wrap:wrap; gap:24px 32px; margin:0; padding:0; list-style:none; }
+#hx-hero-milestones li { display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.5; }
+#hx-hero-milestones time { color:#a9bbcc; font-size:12px; letter-spacing:.04em; }
+#hx-home-infrastructure .hx-infra__credential { border-left:1px solid #354252; padding-left:32px; display:flex; flex-direction:column; align-items:flex-start; }
+#hx-home-infrastructure .hx-infra__credential p { margin:0 0 8px; color:#a9bbcc; font-size:12px; line-height:1.5; }
+#hx-home-infrastructure .hx-infra__credential a { color:#e0e8f0; font-size:18px; line-height:1.5; text-decoration:none; }
+#hx-home-infrastructure .hx-infra__credential .hx-infra__discover { margin-top:20px; color:#9db9d0; font-size:12px; }
+@media(max-width:767px) {
+  #hx-home-hero-info { margin:0; }
+  #hx-home-hero-info .hx-home-hero-info__availability { font-size:15px; }
+  #hx-home-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:294px; margin-top:8px; }
+  #hx-home-actions .bt-box-1 { grid-column:1/-1; justify-self:start; }
+  #hx-home-actions .discover-helix_button { min-height:46px; min-width:164px; }
+  #hx-home-actions .hx-home-action { min-height:44px; padding:0 10px; font-size:13px; }
+  #hx-home-infrastructure { padding:32px 24px; }
+  #hx-home-infrastructure .hx-infra__inner { width:100%; grid-template-columns:1fr; gap:28px; }
+  #hx-home-infrastructure h2 { font-size:18px; margin-bottom:20px; }
+  #hx-hero-milestones { display:grid; gap:12px; }
+  #hx-hero-milestones li { flex-direction:row; gap:20px; font-size:13px; align-items:baseline; }
+  #hx-home-infrastructure .hx-infra__credential { padding:20px 0 0; border-left:0; border-top:1px solid #354252; display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:12px; }
+  #hx-home-infrastructure .hx-infra__credential p { margin:0 0 4px; }
+  #hx-home-infrastructure .hx-infra__credential > a:first-of-type { grid-row:2; }
+  #hx-home-infrastructure .hx-infra__credential .hx-infra__discover { grid-column:2; grid-row:1/3; margin:0; }
+  html[data-wf-page="69d0bdd30d54f23591313a96"] .blackframe_image-hero[data-hx-home-viewport] {
+    background-image:linear-gradient(#0d1117 32%,transparent 46%),radial-gradient(circle at 75% 65%,transparent 26%,#0d1117 86%),linear-gradient(90deg,#0d1117 15%,transparent 72%),url("https://cdn.prod.website-files.com/69d090ea69d828e27d16ea29/69e0c39b414cc720f7c6d7db_(%EC%84%A0%EB%B3%84)IMG_3297.jpg(%ED%81%AC%EB%A1%AD).webp")!important;
+    background-position:0 0,0 0,0 0,45% calc(31.4dvh - 60px)!important;
+    background-size:auto,auto,auto,auto 74%!important;
+    background-repeat:no-repeat!important;
   }
-  #hx-hero-milestones li { grid-template-columns: 38px minmax(0, 1fr); column-gap: 9px; font-size: 11px; line-height: 1.32; }
-  #hx-hero-milestones time { font-size: 10px; }
 }
 
 /* HOME BRANCH QUICK ACCESS — approved desktop / mobile v12.
@@ -344,3 +320,4 @@
   #hx-branch-quickbar .hx-qb__svicc-box .hx-qb__mobile-name { min-width: 0; font-size: 14px; line-height: 1.2; white-space: normal; word-break: keep-all; }
   #hx-branch-quickbar .hx-qb__svicc-box .hx-qb__mobile-guide { flex-shrink: 0; margin-left: 0; font-size: 11.5px; }
 }
+
