@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const source = readFileSync(process.argv[2] || new URL('../home/global/footer.js', import.meta.url), 'utf8');
 // Run the complete production script with local DOM/clipboard/analytics doubles.
 // No network APIs are provided: fixtures cannot send production telemetry.
-function fixture({ width = 1280, transport = 'gtag', clipboard = 'success', throws = false } = {}) {
+function fixture({ width = 1280, transport = 'gtag', clipboard = 'success', throws = false, beforeBody = false } = {}) {
   const events = [], copied = [], opened = [], intervals = [], scrolls = [];
   let fallback = 0, toast;
   function element(text = '') {
@@ -26,12 +26,14 @@ function fixture({ width = 1280, transport = 'gtag', clipboard = 'success', thro
     querySelector: () => ({ querySelectorAll: () => [instagram, blog] }),
     querySelectorAll: selector => selector === 'img' ? [logo, instagram, blog] : selector === 'a[href]' ? [] : [email]
   };
+  const body = { appendChild() {}, removeChild() {} };
   const document = {
     readyState: 'complete', addEventListener() {},
     querySelector: selector => selector === 'section.footer' ? footer : null,
     getElementById: () => toast,
     createElement: tag => { const el = element(); if (tag === 'div') toast = el; return el; },
-    body: { appendChild() {}, removeChild() {} },
+    body: beforeBody ? null : body,
+    documentElement: {},
     createTreeWalker: () => ({ nextNode: () => null }),
     execCommand(command) { assert.equal(command, 'copy'); fallback++; return true; }
   };
@@ -46,9 +48,15 @@ function fixture({ width = 1280, transport = 'gtag', clipboard = 'success', thro
     return clipboard === 'denied' ? Promise.reject(Error('clipboard denied')) : Promise.resolve();
   } } };
   const location = { search: '', pathname: '/about' };
-  const context = vm.createContext({ window, document, navigator, location, console: { log() {} }, NodeFilter: { SHOW_TEXT: 4 },
+  class MutationObserver {
+    observe(target) { assert.ok(target, 'footer must not observe a missing body'); }
+    disconnect() {}
+  }
+  window.MutationObserver = MutationObserver;
+  const context = vm.createContext({ window, document, navigator, location, console: { log() {} }, MutationObserver, NodeFilter: { SHOW_TEXT: 4 },
     setInterval(fn) { intervals.push(fn); return intervals.length; }, clearInterval() {}, setTimeout() {}, clearTimeout() {} });
   vm.runInContext(source, context);
+  document.body = body;
   intervals[0]();
   vm.runInContext(source, context); // duplicate load guard
   assert.equal(intervals.length, 1);
@@ -58,6 +66,15 @@ function fixture({ width = 1280, transport = 'gtag', clipboard = 'success', thro
 
 async function settle() { for (let i = 0; i < 5; i++) await Promise.resolve(); }
 let cases = 0;
+// Loading from head must survive a missing body and keep footer handlers single.
+for (const width of [390, 1280]) {
+  const f = fixture({ width, beforeBody: true });
+  f.email.fire('click'); await settle();
+  assert.deepEqual(f.copied, ['hello@example.test']);
+  assert.equal(f.events.length, 1);
+  cases++;
+}
+
 for (const width of [390, 1280]) {
   const device = width === 390 ? 'mobile' : 'desktop';
   for (const transport of ['gtag', 'dataLayer', 'none']) {
