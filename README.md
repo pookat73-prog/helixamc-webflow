@@ -4,6 +4,8 @@
 
 Webflow가 페이지 구조와 기본 스타일을 맡고, 이 저장소의 `bootstrap` 로더가 GitHub와 jsDelivr를 통해 페이지별 기능을 불러옵니다. 일반 변경은 먼저 Webflow 스테이징에서 확인한 뒤, 승인된 내용만 정식 사이트로 올립니다.
 
+화면·UI 변경의 필수 Chromium·WebKit 검사와 실기기 결과 구분은 [브라우저 검증 기준](docs/browser-verification.md)을 따릅니다. 작업 절차는 [AGENTS.md](AGENTS.md)와 [유지보수 가이드](docs/website-maintenance.md)에서 확인합니다.
+
 ## 현재 운영 구조
 
 ```text
@@ -200,7 +202,9 @@ scripts/              의료진·SEO 빌드와 측정 시트용 스크립트
 - 개발자 도구 Network에서 자산 주소가 `@<SHA>/...` 형태인지 확인
 - Console 오류와 중복 실행 여부 확인
 - 수정한 스타일의 실제 계산값과 클릭 동작 확인
-- 데스크톱과 모바일에서 각각 확인
+- [브라우저 검증 기준](docs/browser-verification.md)에 따라 Chromium과 실제 WebKit에서 PC·모바일을 필수 확인하고, 스테이징 후보 및 운영 반영 후 결과를 각각 기록
+- WebKit 미설치·실행 실패·검사 실패를 통과로 처리하지 않고 필수 결과가 없으면 해당 운영 반영 보류
+- Android Chrome·iPhone Safari 실기기는 기기·OS·브라우저 버전과 함께 별도 기록하고, 모바일 viewport 검사만 했다면 실기기는 미검증으로 표시
 - 일반 변경은 스테이징 확인 전에는 정식 반영 완료라고 말하지 않기
 - 측정 전용 변경은 정식 도메인에서 이벤트 발생, 중복 전송, 이벤트 값과 페이지·기기 정보를 확인하기
 
