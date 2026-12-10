@@ -509,7 +509,7 @@
   /* DOM 변경 감지 — Native 컴포넌트가 늦게 hydrate 되는 경우 대비 */
   if (window.MutationObserver) {
     var mo = new MutationObserver(function () {
-      if (!initialized) init();
+      if (!initialized && document.body) init();
     });
     // The script can finish loading in <head> before <body> is parsed.
     mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
