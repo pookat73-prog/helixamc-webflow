@@ -15,6 +15,10 @@
 
 ## 게시 전후 기록
 
+Site Quality Checks는 PR과 브랜치 push에서 로더 요청·중복 초기화 검사와 Chromium·WebKit PC/모바일 검사를 실행한다. 브라우저 검사는 현재 저장소의 공통 메뉴와 예약창을 격리된 테스트 문서에서 실행한다. 실제 게시 페이지의 화면과 동선은 변경 범위에 맞춰 따로 검증한다.
+
+CDN 작업은 같은 입력 커밋의 품질 검사 통과를 기다린다. 목록에 지정된 자산의 캐시 퍼지나 예열 요청이 재시도 후에도 실패하면 해당 작업이 실패한다. 생성 파일이 자동 커밋되면 예열은 생성 후 커밋을 대상으로 실행한다. GitHub에서 검사 실패 시 PR 병합을 제한하려면 두 브랜치에 `JavaScript and accessibility contracts`, `Browser smoke (chromium)`, `Browser smoke (webkit)`을 필수 검사로 지정한다.
+
 1. 게시 대상과 현재 실제 자산, 배포 후보, 변경 범위 및 원복 자료의 대응을 확인한다.
 2. 새 파일과 디렉터리가 로더 목록과 배포 워크플로의 경로 필터에 포함되는지 확인한다. CDN의 실제 고정 URL 응답과 자산 해시를 [Site Quality Checks](../.github/workflows/site-quality.yml) 및 영향 기능의 기존 검사 결과와 대조한다.
 3. 게시 범위와 원복 가능성을 수동으로 검토한다. GitHub 검사와 별개로 Webflow 게시 승인 범위를 확인한다.
