@@ -29,12 +29,12 @@ function fixture({ width = 1280, transport = 'gtag', clipboard = 'success', thro
   const body = { appendChild() {}, removeChild() {} };
   const document = {
     readyState: 'complete', addEventListener() {},
-    querySelector: selector => selector === 'section.footer' ? footer : null,
+    querySelector: selector => document.body && selector === 'section.footer' ? footer : null,
     getElementById: () => toast,
     createElement: tag => { const el = element(); if (tag === 'div') toast = el; return el; },
     body: beforeBody ? null : body,
     documentElement: {},
-    createTreeWalker: () => ({ nextNode: () => null }),
+    createTreeWalker: root => { assert.ok(root, 'footer lookup must wait for body'); return { nextNode: () => null }; },
     execCommand(command) { assert.equal(command, 'copy'); fallback++; return true; }
   };
   const window = { innerWidth: width, addEventListener() {}, open: (...args) => opened.push(args), scrollTo: x => scrolls.push(x) };
@@ -49,7 +49,8 @@ function fixture({ width = 1280, transport = 'gtag', clipboard = 'success', thro
   } } };
   const location = { search: '', pathname: '/about' };
   class MutationObserver {
-    observe(target) { assert.ok(target, 'footer must not observe a missing body'); }
+    constructor(callback) { this.callback = callback; }
+    observe(target) { assert.ok(target, 'footer must not observe a missing body'); if (beforeBody) this.callback(); }
     disconnect() {}
   }
   window.MutationObserver = MutationObserver;
