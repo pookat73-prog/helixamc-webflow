@@ -122,7 +122,30 @@
   }
 
   function injectIcons() {
-    CALL_BLOCKS.forEach(function (b) { injectIcon(b.selector, PHONE_SVG, 'helix-call-icon'); });
+    CALL_BLOCKS.forEach(function (b) {
+      injectIcon(b.selector, PHONE_SVG, 'helix-call-icon');
+      document.querySelectorAll(b.selector).forEach(function (el) {
+        /* 기존 클래스·자식은 보존하고 전화 영역만 실제 링크로 바꾼다. */
+        if (el.tagName !== 'A') {
+          var link = document.createElement('a');
+          Array.prototype.forEach.call(el.attributes, function (attr) {
+            link.setAttribute(attr.name, attr.value);
+          });
+          while (el.firstChild) link.appendChild(el.firstChild);
+          el.parentNode.replaceChild(link, el);
+          el = link;
+        }
+        el.classList.add('helix-em-call');
+        el.href = 'tel:' + b.tel.replace(/\D/g, '');
+        el.setAttribute('aria-label', b.branch + ' ' + b.tel + ' 전화 연결');
+        if (!el.querySelector('.helix-em-call-number')) {
+          var number = document.createElement('span');
+          number.className = 'helix-em-call-number';
+          number.textContent = b.tel;
+          el.appendChild(number);
+        }
+      });
+    });
     MAP_BLOCKS.forEach(function (b)  { injectIcon(b.selector, MAP_SVG,   'helix-map-icon');  });
   }
 
