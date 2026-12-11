@@ -162,12 +162,49 @@
     rec.indicator = el;
   }
 
+  /* Webflow 답변은 plain text 속성이다. 작성용 CTA 표식만 링크로 바꾸고
+     의료 답변·기존 링크·아코디언 구조는 그대로 둔다. 미확인 메일은 넣지 않는다. */
+  function resolveAnswerCtas(answer) {
+    var token = /\[(대표전화 CTA|응급증상 안내 CTA|메일 주소 CTA|병원 메일 CTA|병원 메일 주소 CTA — 클릭 시 복사)\]/g;
+    var walker = document.createTreeWalker(answer, 4); // SHOW_TEXT
+    var nodes = [], node;
+    while ((node = walker.nextNode())) {
+      if (!node.parentElement.closest('a, script, style')) nodes.push(node);
+    }
+    nodes.forEach(function (textNode) {
+      var text = textNode.nodeValue, match, cursor = 0;
+      var fragment = document.createDocumentFragment();
+      token.lastIndex = 0;
+      while ((match = token.exec(text))) {
+        fragment.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+        var link = document.createElement('a');
+        if (match[1] === '응급증상 안내 CTA') {
+          link.href = '/symptoms';
+          link.textContent = '응급 증상별 대처 보기';
+        } else {
+          if (match[1] !== '대표전화 CTA') {
+            fragment.appendChild(document.createTextNode('검사자료 접수 문의: '));
+          }
+          link.href = 'tel:02-2135-9119';
+          link.textContent = '02-2135-9119';
+          link.style.whiteSpace = 'nowrap';
+        }
+        fragment.appendChild(link);
+        cursor = token.lastIndex;
+      }
+      if (!cursor) return;
+      fragment.appendChild(document.createTextNode(text.slice(cursor)));
+      textNode.parentNode.replaceChild(fragment, textNode);
+    });
+  }
+
   function processItem(item) {
     if (item.__helixGfaq) return;
     var answer = item.querySelector(ANS_SEL);
     var qHead = item.querySelector(Q_SEL);
     if (!answer || !qHead) return;                  // 질문/답변 없으면 카드 아님
     item.__helixGfaq = true;
+    resolveAnswerCtas(answer);
 
     var answerWrap = answer.parentElement || answer;   // .FAQ(C)_Answer AI
     var qRow = qHead.parentElement || qHead;           // .FAQ(C)_Q (질문 행)
