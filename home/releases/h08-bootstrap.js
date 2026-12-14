@@ -151,8 +151,10 @@
     'home/section1/section1.js',
     'home/section-divider/divider.css',
     'home/section-divider/divider.js',
-    'home/global/buttons.css',
+    'home/releases/h08-buttons.css',
     'home/releases/h08-buttons.js',
+    'care-preparation/modal.css',
+    'care-preparation/modal.js',
     'home/global/sections-animations.css',
     'home/global/sections-animations.js',
     'home/global/footer.css',
@@ -260,7 +262,7 @@
         document.querySelector('[data-hx-home-info-owner="' + path + '"]')) return;
     // H01 changes only the hero information module; retain every other selected asset.
     if (path === 'home/global/footer.js') ref = '239b227a7dee70ea37a7d53b3b29cf6c3348d809';
-    else if (path === 'home/releases/h08-buttons.js') ref = releaseRef;
+    else if (/^(home\/releases\/h08-buttons\.(css|js)|care-preparation\/modal\.(css|js))$/.test(path)) ref = releaseRef;
     else if (path !== 'home/global/coming-soon.js' && path !== 'home/global/coming-soon.css') {
       ref = 'd2fadb70a899da2edad23dfec949560c3daf76d9';
     }
