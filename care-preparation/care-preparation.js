@@ -3,6 +3,16 @@
 function init(){
 const guide=document.getElementById('care-preparation-guide');
 if(!guide||guide.dataset.hxCareReady)return;
+// Webflow imports HTML button controls as Link nodes. Restore their intended
+// native button semantics before attaching this page's own interactions.
+guide.querySelectorAll('[type="button"]').forEach(function(node){
+  if(node.tagName==='BUTTON')return;
+  const button=document.createElement('button');
+  [...node.attributes].forEach(function(a){if(a.name!=='href')button.setAttribute(a.name,a.value)});
+  button.type='button';
+  while(node.firstChild)button.appendChild(node.firstChild);
+  node.replaceWith(button);
+});
 guide.dataset.hxCareReady='1';
     // Use the shared gtag pipeline: session context and the raw-sheet mirror apply once.
     function guideContext(action, position, extra) {
