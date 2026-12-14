@@ -13,6 +13,9 @@ guide.querySelectorAll('[type="button"]').forEach(function(node){
   while(node.firstChild)button.appendChild(node.firstChild);
   node.replaceWith(button);
 });
+document.getElementById('hx-seocho-mail').hidden=false;
+document.getElementById('hx-ilsan-mail').hidden=true;
+document.getElementById('hx-branch-parking-note').hidden=true;
 guide.dataset.hxCareReady='1';
     // Use the shared gtag pipeline: session context and the raw-sheet mirror apply once.
     function guideContext(action, position, extra) {

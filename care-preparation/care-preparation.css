@@ -75,6 +75,7 @@ html[data-wf-page="6b1f4b4da03a784e0c149f97"] body{background:#f4f7fb}
 .hx-guide__materials li{font-size:13px;padding:6px 9px}
 .hx-guide__email{padding:15px}
 .hx-guide__email-address{display:block}
+.hx-guide__email-address>span{display:block}
 .hx-guide__email-copy{margin-top:5px;font-size:17px}
 .hx-guide__phone{font-size:17px;gap:7px}
 .hx-guide__location{display:block}
