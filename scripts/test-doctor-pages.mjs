@@ -8,6 +8,28 @@ import { build, readDoctors, GROUPS, SECTIONS, escape, ROOT } from './build-doct
 const out=mkdtempSync(join(tmpdir(),'helix-doctor-check-'));
 const checks=[];
 function check(name, fn) { fn();checks.push(name); }
+// Check generated static heads only; HTTP headers and rendered Webflow pages are separate inputs.
+function assertSeoHead(html, {canonical, indexable}) {
+  const head=html.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1];
+  assert.notEqual(head,undefined,'Generated document must have a head');
+  const markup=head.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+  const tags=[...markup.matchAll(/<(link|meta)\b[^>]*>/gi)].map(match=>{
+    const attrs={};
+    for(const attr of match[0].matchAll(/\s+([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)) {
+      attrs[attr[1].toLowerCase()]=attr[2]??attr[3]??attr[4];
+    }
+    return {tag:match[1].toLowerCase(),...attrs};
+  });
+  if(canonical!==undefined) {
+    const links=tags.filter(t=>t.tag==='link' && (t.rel||'').toLowerCase().split(/\s+/).includes('canonical'));
+    assert.equal(links.length,1,'Profile canonical must appear exactly once');
+    assert.equal(links[0].href,canonical,'Profile canonical must match the expected URL');
+  }
+  const robots=tags.filter(t=>t.tag==='meta' && ['robots','googlebot'].includes((t.name||'').toLowerCase()));
+  const noindex=t=>(t.content||'').toLowerCase().split(/[\s,;]+/).some(token=>token==='noindex'||token==='none');
+  if(indexable) assert(!robots.some(noindex),'Public profile must not request noindex');
+  else assert(robots.some(t=>t.name.toLowerCase()==='robots' && noindex(t)),'404 page must request noindex via robots');
+}
 const manifest=build({outDir:out});
 const {doctors,sourceHash}=readDoctors();
 check('공개 목록과 번들 일치; 복귀 대상 생성·목록 제외 대상 미생성',()=>{
@@ -24,7 +46,7 @@ check('전체 원본 HTML·고유 제목·대표 주소·이력·내부 링크',
   for (const p of manifest.pages) {
     const html=readFileSync(join(out,p.path.slice(1)+'.html'),'utf8');
     assert(html.includes(`<title>${escape(p.title)}</title>`));
-    assert(html.includes(`<link rel="canonical" href="${p.canonical}">`));
+    assertSeoHead(html,{canonical:'https://helix-amc.com'+p.path,indexable:true});
     assert(html.includes(`data-doctor-source="${sourceHash}"`));
     assert(links.includes(`href="${p.path}"`));
     const {doctor:d}=doctors.find(d=>d.path===p.path);
@@ -35,6 +57,31 @@ check('전체 원본 HTML·고유 제목·대표 주소·이력·내부 링크',
     assert.equal(schema['@graph'].find(node=>node['@type']==='ProfilePage').url,p.canonical);
     assert.equal(schema['@graph'].find(node=>node['@type']==='Person').name,d.name);
     assert(!html.includes('googletagmanager.com')); // 로컬 검토에는 실제 측정 로더 없음.
+  }
+});
+check('오류 페이지는 검색 제외 정책 유지',()=>{
+  assertSeoHead(readFileSync(join(out,'404.html'),'utf8'),{indexable:false});
+});
+check('canonical·robots 계약은 잘못된 합성 입력을 거부',()=>{
+  const canonical=manifest.pages[0].canonical;
+  const link=`<link rel="canonical" href="${canonical}">`;
+  const valid=`<html><head>${link}</head><body></body></html>`;
+  const withTag=tag=>valid.replace('</head>',tag+'</head>');
+  assert.doesNotThrow(()=>assertSeoHead(valid,{canonical,indexable:true}));
+  assert.doesNotThrow(()=>assertSeoHead(withTag('<meta name="robots" content="index, follow, noimageindex">'),{canonical,indexable:true}));
+  assert.doesNotThrow(()=>assertSeoHead(withTag(`<!--${link}--><script>const sample='${link}';</script>`),{canonical,indexable:true}));
+  assert.doesNotThrow(()=>assertSeoHead('<html><head><META CONTENT="NOINDEX, nofollow" NAME="ROBOTS"></head></html>',{indexable:false}));
+  for(const [bad,error] of [
+    [valid.replace(link,''),/canonical must appear exactly once/],
+    [withTag(link),/canonical must appear exactly once/],
+    [withTag('<link href="https://example.test/wrong" rel="alternate canonical">'),/canonical must appear exactly once/],
+    [valid.replace(canonical,'https://example.test/wrong'),/canonical must match/],
+    [withTag('<meta name="robots" content="noindex">'),/must not request noindex/],
+    [withTag('<META CONTENT="index, NOINDEX" NAME="ROBOTS">'),/must not request noindex/],
+    [withTag("<meta content='none' name='GoogleBot'>"),/must not request noindex/]
+  ]) assert.throws(()=>assertSeoHead(bad,{canonical,indexable:true}),error);
+  for(const bad of [valid,withTag('<meta name="robots" content="index, follow">')]) {
+    assert.throws(()=>assertSeoHead(bad,{indexable:false}),/404 page must request noindex/);
   }
 });
 check('배포 후보는 전체 SHA 자산; 새 본문은 JS fetch와 무관',()=>{

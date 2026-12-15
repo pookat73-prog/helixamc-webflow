@@ -30,7 +30,9 @@ jobs:
           node-version: 24
 
       - name: Run site quality checks
-        run: node scripts/check-site-quality.mjs
+        run: |
+          node scripts/check-site-quality.mjs
+          node scripts/test-seo-contracts.mjs
 
       - name: Test About loading priority and version lookup failures
         run: node scripts/test-about-bootstrap.mjs
