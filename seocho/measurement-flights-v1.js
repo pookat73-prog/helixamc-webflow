@@ -10,7 +10,7 @@ function helixMeasurementFlights() {
     'global/page-time.js': '__helixPageTimeInit'
   };
   var entries = Object.create(null);
-  var api = { version: 1, entries: entries, timeoutMs: 5000, load: load };
+  var api = { version: 1, entries: entries, timeoutMs: 5000, executionTimeoutMs: 10000, load: load };
   window.__helixMeasurementFlights = api;
   return api;
 
@@ -33,7 +33,23 @@ function helixMeasurementFlights() {
     /* These optional measurements may already load asynchronously in SiteHead.
        Keep them independent of the remaining ordered page modules. */
     script.async = true;
-    var timer = setTimeout(function () { finish(false, 'timeout'); }, api.timeoutMs);
+    var started = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    var timer = setTimeout(expired, api.timeoutMs);
+    function expired() {
+      var now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      var completed = false;
+      try {
+        completed = performance.getEntriesByName(url).some(function (resource) {
+          return resource.initiatorType === 'script' && resource.startTime >= started - 1 && resource.responseEnd > 0;
+        });
+      } catch (_) {}
+      /* A completed response can wait behind parser/main-thread work. Do not
+         classify that as a network stall and download the same body again. */
+      var remaining = api.executionTimeoutMs - (now - started);
+      if (completed && remaining > 0) {
+        timer = setTimeout(function () { finish(false, 'execution-timeout'); }, remaining);
+      } else finish(false, completed ? 'execution-timeout' : 'timeout');
+    }
     script.onload = function () { finish(!!window[flag], 'load'); };
     script.onerror = function () { finish(false, 'error'); };
     function finish(ok, reason) {
