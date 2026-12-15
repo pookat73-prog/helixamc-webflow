@@ -200,7 +200,19 @@
     return s;
   }
 
+  function skipVerifiedDuplicate(path, ref) {
+    /* Keep unknown revisions and every other page on the original path.
+       Skip only modules that would immediately return from their own guard. */
+    if (!/^\/seocho\/?$/.test(location.pathname) ||
+        document.documentElement.getAttribute('data-wf-page') !== '69d4224c0ef3c80daa5212e4' ||
+        !/^3b95e29b5a(?:518419388ee66832ed4dd4d33c4054)?$/.test(ref)) return false;
+    if (path === 'global/scroll-depth.js') return !!window.__helixScrollDepthInit;
+    if (path === 'global/page-time.js') return !!window.__helixPageTimeInit;
+    return false;
+  }
+
   function loadFile(path, ref) {
+    if (skipVerifiedDuplicate(path, ref)) return;
     /* Ordinary visits never execute the inspector; avoid requesting it. */
     if (path === 'global/ga-inspector.js' && !/[?&](ga-inspect|debug-ga)=1/.test(location.search)) {
       return;
