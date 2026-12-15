@@ -61,6 +61,7 @@ jobs:
           # 의료진·응급증상·FAQ 데이터를 읽어 JSON-LD 구조화데이터를 재생성.
           # 각 페이지 head 의 자동 로더가 이 파일을 fetch 하므로, 데이터만 고치고
           # 여기를 안 돌리면 검색엔진에는 옛 정보가 계속 노출됨.
+          echo "SEO contract input SHA: $(git rev-parse HEAD)"
           node scripts/build-seo.js
 
           # lastReviewed 는 "빌드한 날짜" 라 내용이 그대로여도 날짜가 바뀐 날엔
@@ -73,6 +74,9 @@ jobs:
               echo "  · $f — 날짜만 변경 → 되돌림"
             fi
           done
+
+          # 생성·날짜 정리 후의 실제 출력을 자동 commit/Push 전에 검사한다.
+          node scripts/check-site-quality.mjs --seo-only
 
           if ! git diff --quiet -- seo-snippets/; then
             git config user.name  "github-actions[bot]"
