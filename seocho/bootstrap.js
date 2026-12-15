@@ -201,6 +201,13 @@
   }
 
   function loadFile(path, ref) {
+    /* Retain every other page/revision and the existing first-init fallback. */
+    if (/^3b95e29b5a(?:518419388ee66832ed4dd4d33c4054)?$/.test(ref) &&
+        /^\/seocho\/?$/.test(location.pathname) &&
+        document.documentElement.getAttribute('data-wf-page') === '69d4224c0ef3c80daa5212e4') {
+      if (path === 'global/scroll-depth.js' && window.__helixScrollDepthInit) return;
+      if (path === 'global/page-time.js' && window.__helixPageTimeInit) return;
+    }
     /* Ordinary visits never execute the inspector; avoid requesting it. */
     if (path === 'global/ga-inspector.js' && !/[?&](ga-inspect|debug-ga)=1/.test(location.search)) {
       return;
