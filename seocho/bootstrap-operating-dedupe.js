@@ -216,7 +216,7 @@
 
   function loadFile(path, ref) {
     /* Keep first initialization, unknown revisions and existing fallbacks. */
-    if (/^(?:47e9f06011(?:049d12dabd065b32bbea440e01b252)?|f961c204e8(?:0caf9bd61603e94c679a90a7a61e63)?)$/.test(ref) &&
+    if (/^(?:66d9faada2(?:40427d45ccf231bb7126e8edb1acbf)?|47e9f06011(?:049d12dabd065b32bbea440e01b252)?|f961c204e8(?:0caf9bd61603e94c679a90a7a61e63)?)$/.test(ref) &&
         /^\/seocho\/?$/.test(location.pathname) &&
         document.documentElement.getAttribute('data-wf-page') === '69d4224c0ef3c80daa5212e4') {
       if (path === 'global/scroll-depth.js' && window.__helixScrollDepthInit) return;
