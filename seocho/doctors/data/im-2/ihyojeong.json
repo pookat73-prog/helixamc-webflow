@@ -1,0 +1,22 @@
+{
+  "slug": "ihyojeong",
+  "name": "이효정",
+  "title": "과장",
+  "order": 9,
+  "photo": "https://s3.amazonaws.com/webflow-prod-assets/69d090ea69d828e27d16ea29/6b20db079c223dd96e9ddd97_%EC%9D%B4%ED%9A%A8%EC%A0%95_%EC%B5%9C%EC%A2%85.webp",
+  "education": [
+    "서울대학교 수의과대학 수의내과학 석사 과정",
+    "충남대학교 수의과대학 수의학과 졸업"
+  ],
+  "career": [
+    "서울대학교 동물병원 내과 수련의 및 전공의 과정",
+    "서울대학교 수의과대학 수의내과학교실 조교",
+    "헬릭스동물메디컬센터 서초 본원 진료수의사 근무",
+    "헬릭스동물메디컬센터 서초 본원 인턴과정 수료"
+  ],
+  "activities": [
+    "2026 AiCVS & AiCVIM Joint Congress Oral Presentation - \"Adverse Event-related Treatment Modifications During Toceranib Therapy: A Retrospective Cohort Study of 207 Dogs\"",
+    "2026 추계 임상수의학회 구두 발표 - \"Treatment Modifications Associated with Adverse Events during Toceranib Phosphate Therapy in Dogs: A Multicenter Retrospective Cohort Study\"",
+    "2025 FASAVA 포스터 발표 - \"Peripheral T-cell Lymphoma (PTCL) with CD3 and MUM-1 Co-expression in a Dog: A Case Report\""
+  ]
+}
