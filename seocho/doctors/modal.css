@@ -1,20 +1,5 @@
 /* 서초 의료진 목록과 고유 주소 상세 */
-#vets[data-doctor-roster-ready],
-#vets_M[data-doctor-roster-ready] {
-  position: relative;
-  z-index: 2;
-  display: block !important;
-  width: 100%;
-  min-height: 0;
-  height: auto;
-  margin: 0;
-  padding: 0;
-  overflow: visible;
-  background: #fff;
-}
-
-#vets_M[data-doctor-roster-ready],
-[data-doctor-roster-ready] > :not(.helix-doctor-roster),
+[data-doctor-roster-ready] .w-tab-pane > :not(.helix-doctor-roster),
 body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabselect, .helix-mini-tabpanel) {
   display: none !important;
 }
@@ -50,88 +35,6 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   scroll-margin-top: calc(var(--header-h, 0px) + var(--subheader-h, 0px));
 }
 
-.helix-doctor-roster {
-  width: min(100% - clamp(32px, 11.1vw, 160px), 1280px);
-  margin-inline: auto;
-  padding-block: clamp(44px, 5vw, 72px);
-  background: var(--doctor-paper);
-}
-
-.helix-doctor-roster_intro { margin-bottom: clamp(24px, 3.2vw, 40px); }
-
-.helix-doctor-roster_intro .helix-doctor-roster_kicker {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  color: var(--doctor-blue);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.helix-doctor-roster_kicker::before {
-  content: "";
-  width: 26px;
-  border-top: 1px solid currentColor;
-}
-
-.helix-doctor-roster_heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  margin-block: 12px 14px;
-}
-
-.helix-doctor-roster_heading h2 {
-  color: var(--doctor-ink);
-  font-size: clamp(36px, 4vw, 56px);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.06em;
-}
-
-.helix-doctor-roster_department {
-  color: var(--doctor-body);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.helix-doctor-roster_intro > p:last-child { font-size: 14px; }
-
-.helix-doctor-roster_nav {
-  display: flex;
-  align-items: stretch;
-  gap: clamp(14px, 2.7vw, 38px);
-  overflow-x: auto;
-  border-top: 1px solid var(--doctor-ink);
-  background: var(--doctor-paper);
-}
-
-.helix-doctor-roster_nav button {
-  flex: none;
-  min-height: 55px;
-  padding: 0 2px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--doctor-body);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.helix-doctor-roster_nav button:focus-visible { outline-offset: -3px; }
-.helix-doctor-roster_nav button[aria-selected="true"] {
-  border-color: var(--doctor-ink);
-  color: var(--doctor-ink);
-  font-weight: 700;
-}
-
-.helix-doctor-roster_nav button span { margin-inline-start: 2px; }
-.helix-doctor-roster_nav button[aria-selected="true"] span { color: var(--doctor-blue); }
-
 .helix-doctor-roster_grid {
   --tile-column-gap: clamp(28px, 5.3vw, 76px);
   position: relative;
@@ -139,6 +42,7 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--tile-column-gap);
   border-bottom: 1px solid var(--doctor-line);
+  background: var(--doctor-paper);
 }
 
 .helix-doctor-roster_grid[hidden] { display: none; }
@@ -161,6 +65,8 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   border-top: 1px solid var(--doctor-line);
 }
 
+.helix-doctor-tile:nth-child(-n+2) { border-top: 0; }
+
 .helix-doctor-tile_text-only { grid-template-columns: minmax(0, 1fr); }
 
 .helix-doctor-portrait {
@@ -173,6 +79,8 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   border-radius: 12px 32px 12px 12px;
   background: var(--doctor-wash);
 }
+
+.helix-doctor-tile .helix-doctor-portrait { border-radius: 0 28px 0 0; }
 
 .helix-doctor-tile_info {
   display: flex;
@@ -193,6 +101,13 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.03em;
+}
+
+.helix-doctor-tile_role strong {
+  display: inline-block;
+  padding: 2px 7px;
+  background: var(--doctor-wash);
+  font-weight: 800;
 }
 
 .helix-doctor-tile_heading h3 {
@@ -431,23 +346,11 @@ body:has(.helix-doctor-route) { margin: 0; background: #f4f7fb; overflow: hidden
 }
 
 @media (max-width: 768px) {
-  html body #vets[data-doctor-roster-ready] { display: none !important; }
-  html body #vets_M[data-doctor-roster-ready] { display: block !important; }
-
-  .helix-doctor-roster { width: calc(100% - 36px); }
-  .helix-doctor-roster_nav {
-    position: sticky;
-    top: calc(var(--header-h, 0px) + var(--subheader-h, 0px));
-    z-index: 2;
-    border-bottom: 1px solid var(--doctor-line);
-    scrollbar-width: none;
-  }
-  .helix-doctor-roster_nav::-webkit-scrollbar,
   .helix-doctor-modal_jump::-webkit-scrollbar { display: none; }
-  .helix-doctor-roster_nav button { min-height: 47px; font-size: 13px; }
 
   .helix-doctor-roster_grid { grid-template-columns: minmax(0, 1fr); }
   .helix-doctor-roster_grid::before { display: none; }
+  .helix-doctor-tile:nth-child(2) { border-top: 1px solid var(--doctor-line); }
   .helix-doctor-tile { grid-template-columns: minmax(0, min(39%, 152px)) minmax(0, 1fr); }
   .helix-doctor-tile_text-only { grid-template-columns: minmax(0, 1fr); }
   .helix-doctor-tile .helix-doctor-tile_link { align-self: flex-start; }

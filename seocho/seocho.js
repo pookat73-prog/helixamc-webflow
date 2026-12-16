@@ -479,11 +479,6 @@ window.HelixBranch = window.HelixBranch || (function () {
     } catch (e) {}
   }
 
-  document.addEventListener('click', function (event) {
-    var tab = event.target.closest('[data-doctor-department]');
-    if (tab) trackDepartment(tab.getAttribute('data-doctor-department'));
-  });
-
   function setup() {
     var tabs = document.querySelectorAll('.w-tabs');
     if (!tabs.length) return false;
@@ -492,8 +487,12 @@ window.HelixBranch = window.HelixBranch || (function () {
       wrap.__helixTabsGuarded = true;
 
       wrap.querySelectorAll('.w-tab-pane').forEach(patchPaneFocus);
-      wrap.querySelectorAll('.w-tab-menu .w-tab-link').forEach(wrapTabLinkText);
-      insertSeparators(wrap.querySelector('.w-tab-menu'));
+      var isSeochoRoster = document.documentElement.getAttribute('data-wf-page') === '69d4224c0ef3c80daa5212e4' &&
+        wrap.closest('#vets, #vets_M');
+      if (!isSeochoRoster) {
+        wrap.querySelectorAll('.w-tab-menu .w-tab-link').forEach(wrapTabLinkText);
+        insertSeparators(wrap.querySelector('.w-tab-menu'));
+      }
 
       /* GA4 — 의료진 분과 탭 클릭. 원본 .w-tab-link 에만 부착.
          (스크롤 시 뜨는 미니 탭 메뉴/모바일 드롭다운은 결국 orig.click() 을
@@ -502,7 +501,7 @@ window.HelixBranch = window.HelixBranch || (function () {
       wrap.querySelectorAll('.w-tab-menu .w-tab-link').forEach(function (tabLink) {
         if (tabLink.__helixTabTracked) return;
         tabLink.__helixTabTracked = true;
-        tabLink.addEventListener('click', function () { trackDepartment(tabLink.textContent); });
+        tabLink.addEventListener('click', function () { trackDepartment(isSeochoRoster ? tabLink.getAttribute('data-w-tab') : tabLink.textContent); });
       });
 
       var menu = wrap.querySelector('.w-tab-menu') || wrap;
@@ -983,6 +982,8 @@ window.HelixBranch = window.HelixBranch || (function () {
 (function () {
   'use strict';
 
+  // The Seocho canvas already pins the native menu on mobile.
+  if (document.documentElement.getAttribute('data-wf-page') === '69d4224c0ef3c80daa5212e4') return;
   var MQ_DESKTOP = '(min-width: 480px)';
   var mini = null;
   var miniLinks = [];

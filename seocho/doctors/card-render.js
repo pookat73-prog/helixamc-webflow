@@ -404,7 +404,14 @@
     });
   }
 
-  function tile(profile, group, doctor) {
+  function seniorRank(doctor) {
+    var title = (doctor.title || '').trim();
+    if (/원장$/.test(title)) return 0;
+    if (/부장$/.test(title)) return 1;
+    return 2;
+  }
+
+  function tile(profile, group, doctor, mixedDepartments) {
     var escape = profile.escape;
     var photo = photoSources(profile.lines(doctor.photo)[0]);
     var portrait = photo.src ? '<img class="helix-doctor-portrait" src="' + escape(photo.src) + '"' +
@@ -414,11 +421,13 @@
     var specialty = profile.lines(doctor.specialty);
     var summary = profile.summary(doctor);
     var slug = escape(doctor.slug);
+    var role = escape(mixedDepartments ? profile.role(doctor, group) : doctor.title);
+    if (role && seniorRank(doctor) < 2) role = '<strong>' + role + '</strong>';
 
     return '<article class="helix-doctor-tile' + (portrait ? '' : ' helix-doctor-tile_text-only') +
       '" data-doctor-slug="' + slug + '">' + portrait +
       '<div class="helix-doctor-tile_info"><div class="helix-doctor-tile_heading">' +
-        '<p class="helix-doctor-tile_role">' + escape(profile.role(doctor, group)) + '</p>' +
+        (role ? '<p class="helix-doctor-tile_role">' + role + '</p>' : '') +
         '<h3>' + escape(doctor.name) + '</h3></div>' +
         (specialty.length ? '<p class="helix-doctor-tile_specialty">' + escape(specialty.join(' · ')) + '</p>' : '') +
         (summary.length ? '<div class="helix-doctor-tile_summary">' + summary.map(function (line) {
@@ -431,99 +440,51 @@
   }
 
   function renderRoster(bundle) {
-    var desktop = document.querySelector('#vets');
-    var mobile = document.querySelector('#vets_M');
+    var desktop = document.getElementById('vets');
+    var mobile = document.getElementById('vets_M');
     var profile = window.HelixDoctorProfile;
     if (!desktop || !mobile || !profile || !bundle) return false;
-    if (!desktop.querySelector('[data-doctor-group]') || !mobile.querySelector('[data-doctor-group]')) return false;
-    if (profile.departments.some(function (department) {
-      return department.groups.some(function (group) {
+
+    var hosts = [desktop, mobile];
+    var panels = hosts.flatMap(function (host) {
+      return Array.from(host.querySelectorAll('.w-tab-content > .w-tab-pane'));
+    });
+    if (panels.length !== profile.departments.length * hosts.length) return false;
+
+    var rosters = panels.map(function (panel) {
+      var groups = Array.from(new Set(Array.from(
+        panel.querySelectorAll('div[data-doctor-group]'),
+        function (container) { return container.dataset.doctorGroup; }
+      )));
+      if (!groups.length) return null;
+      var entries = [];
+      for (let group of groups) {
         var data = bundle.groups[group];
-        return !data || !Array.isArray(data.order) || !data.doctors ||
-          data.order.some(function (slug) { return !data.doctors[slug]; });
-      });
-    })) return false;
-
-    var departments = profile.departments.map(function (department) {
-      var cards = department.groups.flatMap(function (group) {
-        var data = bundle.groups[group];
-        return data.order.map(function (slug) {
-          return tile(profile, group, data.doctors[slug]);
+        if (!data || !Array.isArray(data.order) || !data.doctors ||
+            data.order.some(function (slug) { return !data.doctors[slug]; })) return null;
+        data.order.forEach(function (slug) {
+          entries.push({ group: group, doctor: data.doctors[slug] });
         });
-      });
-      return { key: department.key, label: department.label, english: department.english, cards: cards };
-    }).filter(function (department) { return department.cards.length; });
-    if (!departments.length) return false;
-
-    var total = departments.reduce(function (count, department) { return count + department.cards.length; }, 0);
-    var active = 0;
-    var views = [desktop, mobile].map(function (host) {
-      var roster = document.createElement('div');
-      roster.className = 'helix-doctor-roster';
-      roster.innerHTML = '<header class="helix-doctor-roster_intro"><p class="helix-doctor-roster_kicker">' +
-        'Medical Team · Seocho</p><div class="helix-doctor-roster_heading"><h2>의료진</h2>' +
-        '<p class="helix-doctor-roster_department"></p></div><p>' + departments.length + '개 분과 ' +
-        total + '명의 의료진이 분과별 협진으로 진료합니다.</p></header>' +
-        '<div class="helix-doctor-roster_nav" role="tablist" aria-label="의료진 분과">' +
-        departments.map(function (department) {
-          var id = host.id + '-' + department.key;
-          return '<button type="button" role="tab" id="' + id + '-tab" aria-controls="' + id +
-            '" data-doctor-department="' + department.label + '">' + department.label +
-            ' <span>' + department.cards.length + '</span></button>';
-        }).join('') + '</div>' + departments.map(function (department) {
-          var id = host.id + '-' + department.key;
-          return '<div class="helix-doctor-roster_grid" role="tabpanel" id="' + id +
-            '" aria-labelledby="' + id + '-tab">' + department.cards.join('') + '</div>';
-        }).join('');
-
-      var tabs = Array.from(roster.querySelectorAll('[role="tab"]'));
-      var panels = Array.from(roster.querySelectorAll('[role="tabpanel"]'));
-      var nav = roster.querySelector('[role="tablist"]');
-      tabs.forEach(function (tab, index) {
-        tab.addEventListener('click', function () {
-          active = index;
-          views.forEach(updateSelection);
-          revealTab(tab, nav);
-          var offset = panels[index].getBoundingClientRect().top - nav.getBoundingClientRect().bottom;
-          if (offset < 0) window.scrollBy(0, offset);
-        });
-        tab.addEventListener('keydown', function (event) {
-          var target = { ArrowLeft: (index + tabs.length - 1) % tabs.length,
-            ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
-          if (target === undefined) return;
-          event.preventDefault();
-          tabs[target].focus({ preventScroll: true });
-          tabs[target].click();
-        });
-      });
-      return { host: host, roster: roster, tabs: tabs, panels: panels, nav: nav };
+      }
+      var departments = new Set(entries.map(function (entry) {
+        return profile.departmentFor(entry.group).label;
+      }));
+      var grid = document.createElement('div');
+      grid.className = 'helix-doctor-roster helix-doctor-roster_grid';
+      grid.innerHTML = entries.sort(function (first, second) {
+        return seniorRank(first.doctor) - seniorRank(second.doctor);
+      }).map(function (entry) {
+        return tile(profile, entry.group, entry.doctor, departments.size > 1);
+      }).join('');
+      return { panel: panel, grid: grid };
     });
 
-    function updateSelection(view) {
-      view.tabs.forEach(function (tab, index) {
-        var selected = index === active;
-        tab.setAttribute('aria-selected', String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-        view.panels[index].hidden = !selected;
-      });
-      var department = departments[active];
-      view.roster.querySelector('.helix-doctor-roster_department').textContent =
-        department.label + ' · ' + department.english;
-      if (view.nav.clientWidth) revealTab(view.tabs[active], view.nav);
-    }
-
-    function revealTab(tab, nav) {
-      var tabRect = tab.getBoundingClientRect();
-      var navRect = nav.getBoundingClientRect();
-      if (tabRect.left < navRect.left) nav.scrollLeft += tabRect.left - navRect.left;
-      if (tabRect.right > navRect.right) nav.scrollLeft += tabRect.right - navRect.right;
-    }
-
-    views.forEach(function (view) {
-      updateSelection(view);
-      view.host.appendChild(view.roster);
-      view.host.setAttribute('data-doctor-roster-ready', '');
+    if (rosters.some(function (roster) { return !roster; })) return false;
+    rosters.forEach(function (roster) {
+      roster.panel.appendChild(roster.grid);
     });
+    hosts.forEach(function (host) { host.setAttribute('data-doctor-roster-ready', ''); });
+
     var existingAnchor = document.getElementById('medical-team');
     if (existingAnchor) existingAnchor.removeAttribute('id');
     var anchor = document.createElement('div');
@@ -531,10 +492,6 @@
     anchor.className = 'helix-doctor-roster_anchor';
     desktop.before(anchor);
     if (location.hash === '#medical-team') anchor.scrollIntoView();
-
-    window.matchMedia('(max-width: 768px)').addEventListener('change', function () {
-      views.forEach(updateSelection);
-    });
     return true;
   }
 
