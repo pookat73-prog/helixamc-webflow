@@ -206,6 +206,29 @@
     item.__helixGfaq = true;
     resolveAnswerCtas(answer);
 
+    // Only the approved existing g03 sentence: retain the plain text prop and link its MRI·CT phrase.
+    if (item.id === 'g03') {
+      var geoNeedle = 'MRI·CT를 권유받았다면 기존 진료기록과 검사 결과도 함께 준비해 주세요.';
+      var geoWalker = document.createTreeWalker(answer, 4);
+      var geoNode;
+      while ((geoNode = geoWalker.nextNode())) {
+        if (geoNode.parentElement.closest('a, script, style')) continue;
+        var geoAt = geoNode.nodeValue.indexOf(geoNeedle);
+        if (geoAt < 0) continue;
+        var geoText = geoNode.nodeValue;
+        var geoFragment = document.createDocumentFragment();
+        geoFragment.appendChild(document.createTextNode(geoText.slice(0, geoAt)));
+        var geoLink = document.createElement('a');
+        geoLink.href = '/diagnostic-imaging';
+        geoLink.textContent = 'MRI·CT';
+        geoLink.setAttribute('style', 'color:#0065B8; text-decoration:underline; text-underline-offset:0.15em');
+        geoFragment.appendChild(geoLink);
+        geoFragment.appendChild(document.createTextNode(geoText.slice(geoAt + 'MRI·CT'.length)));
+        geoNode.parentNode.replaceChild(geoFragment, geoNode);
+        break;
+      }
+    }
+
     var answerWrap = answer.parentElement || answer;   // .FAQ(C)_Answer AI
     var qRow = qHead.parentElement || qHead;           // .FAQ(C)_Q (질문 행)
     var box = qRow.parentElement || item;              // .FAQ(C)_Q Box
