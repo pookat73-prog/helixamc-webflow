@@ -35,6 +35,9 @@
 (function () {
   'use strict';
 
+  if (window.__helixDoctorCardsInit) return;
+  window.__helixDoctorCardsInit = true;
+
   var DEBUG = /[?&]debug-doctors=1\b/.test(location.search);
   function log()  { if (DEBUG) try { console.log.apply(console, ['[CardRender]'].concat([].slice.call(arguments))); } catch (e) {} }
   function warn() { try { console.warn.apply(console, ['[CardRender]'].concat([].slice.call(arguments))); } catch (e) {} }
@@ -401,6 +404,140 @@
     });
   }
 
+  function tile(profile, group, doctor) {
+    var escape = profile.escape;
+    var photo = photoSources(profile.lines(doctor.photo)[0]);
+    var portrait = photo.src ? '<img class="helix-doctor-portrait" src="' + escape(photo.src) + '"' +
+      (photo.srcset ? ' srcset="' + escape(photo.srcset) +
+        '" sizes="(max-width: 768px) 152px, 216px"' : '') +
+      ' alt="' + escape(photoAlt(doctor)) + '" width="1059" height="1336" loading="lazy" decoding="async">' : '';
+    var specialty = profile.lines(doctor.specialty);
+    var summary = profile.summary(doctor);
+    var slug = escape(doctor.slug);
+
+    return '<article class="helix-doctor-tile' + (portrait ? '' : ' helix-doctor-tile_text-only') +
+      '" data-doctor-slug="' + slug + '">' + portrait +
+      '<div class="helix-doctor-tile_info"><div class="helix-doctor-tile_heading">' +
+        '<p class="helix-doctor-tile_role">' + escape(profile.role(doctor, group)) + '</p>' +
+        '<h3>' + escape(doctor.name) + '</h3></div>' +
+        (specialty.length ? '<p class="helix-doctor-tile_specialty">' + escape(specialty.join(' · ')) + '</p>' : '') +
+        (summary.length ? '<div class="helix-doctor-tile_summary">' + summary.map(function (line) {
+          return '<p title="' + escape(line) + '">' + escape(line) + '</p>';
+        }).join('') + '</div>' : '') +
+        '<a class="helix-doctor-tile_link" href="/doctors/' + encodeURIComponent(doctor.slug) +
+        '" data-doctor-open="' + slug + '" data-doctor-group="' + group + '" data-doctor-name="' +
+        escape(doctor.name) + '" aria-label="' + escape(doctor.name) +
+        ' 이력 보기"><span aria-hidden="true">+</span> 이력 보기</a></div></article>';
+  }
+
+  function renderRoster(bundle) {
+    var desktop = document.querySelector('#vets');
+    var mobile = document.querySelector('#vets_M');
+    var profile = window.HelixDoctorProfile;
+    if (!desktop || !mobile || !profile || !bundle) return false;
+    if (!desktop.querySelector('[data-doctor-group]') || !mobile.querySelector('[data-doctor-group]')) return false;
+    if (profile.departments.some(function (department) {
+      return department.groups.some(function (group) {
+        var data = bundle.groups[group];
+        return !data || !Array.isArray(data.order) || !data.doctors ||
+          data.order.some(function (slug) { return !data.doctors[slug]; });
+      });
+    })) return false;
+
+    var departments = profile.departments.map(function (department) {
+      var cards = department.groups.flatMap(function (group) {
+        var data = bundle.groups[group];
+        return data.order.map(function (slug) {
+          return tile(profile, group, data.doctors[slug]);
+        });
+      });
+      return { key: department.key, label: department.label, english: department.english, cards: cards };
+    }).filter(function (department) { return department.cards.length; });
+    if (!departments.length) return false;
+
+    var total = departments.reduce(function (count, department) { return count + department.cards.length; }, 0);
+    var active = 0;
+    var views = [desktop, mobile].map(function (host) {
+      var roster = document.createElement('div');
+      roster.className = 'helix-doctor-roster';
+      roster.innerHTML = '<header class="helix-doctor-roster_intro"><p class="helix-doctor-roster_kicker">' +
+        'Medical Team · Seocho</p><div class="helix-doctor-roster_heading"><h2>의료진</h2>' +
+        '<p class="helix-doctor-roster_department"></p></div><p>' + departments.length + '개 분과 ' +
+        total + '명의 의료진이 분과별 협진으로 진료합니다.</p></header>' +
+        '<div class="helix-doctor-roster_nav" role="tablist" aria-label="의료진 분과">' +
+        departments.map(function (department) {
+          var id = host.id + '-' + department.key;
+          return '<button type="button" role="tab" id="' + id + '-tab" aria-controls="' + id +
+            '" data-doctor-department="' + department.label + '">' + department.label +
+            ' <span>' + department.cards.length + '</span></button>';
+        }).join('') + '</div>' + departments.map(function (department) {
+          var id = host.id + '-' + department.key;
+          return '<div class="helix-doctor-roster_grid" role="tabpanel" id="' + id +
+            '" aria-labelledby="' + id + '-tab">' + department.cards.join('') + '</div>';
+        }).join('');
+
+      var tabs = Array.from(roster.querySelectorAll('[role="tab"]'));
+      var panels = Array.from(roster.querySelectorAll('[role="tabpanel"]'));
+      var nav = roster.querySelector('[role="tablist"]');
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () {
+          active = index;
+          views.forEach(updateSelection);
+          revealTab(tab, nav);
+          var offset = panels[index].getBoundingClientRect().top - nav.getBoundingClientRect().bottom;
+          if (offset < 0) window.scrollBy(0, offset);
+        });
+        tab.addEventListener('keydown', function (event) {
+          var target = { ArrowLeft: (index + tabs.length - 1) % tabs.length,
+            ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+          if (target === undefined) return;
+          event.preventDefault();
+          tabs[target].focus({ preventScroll: true });
+          tabs[target].click();
+        });
+      });
+      return { host: host, roster: roster, tabs: tabs, panels: panels, nav: nav };
+    });
+
+    function updateSelection(view) {
+      view.tabs.forEach(function (tab, index) {
+        var selected = index === active;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        view.panels[index].hidden = !selected;
+      });
+      var department = departments[active];
+      view.roster.querySelector('.helix-doctor-roster_department').textContent =
+        department.label + ' · ' + department.english;
+      if (view.nav.clientWidth) revealTab(view.tabs[active], view.nav);
+    }
+
+    function revealTab(tab, nav) {
+      var tabRect = tab.getBoundingClientRect();
+      var navRect = nav.getBoundingClientRect();
+      if (tabRect.left < navRect.left) nav.scrollLeft += tabRect.left - navRect.left;
+      if (tabRect.right > navRect.right) nav.scrollLeft += tabRect.right - navRect.right;
+    }
+
+    views.forEach(function (view) {
+      updateSelection(view);
+      view.host.appendChild(view.roster);
+      view.host.setAttribute('data-doctor-roster-ready', '');
+    });
+    var existingAnchor = document.getElementById('medical-team');
+    if (existingAnchor) existingAnchor.removeAttribute('id');
+    var anchor = document.createElement('div');
+    anchor.id = 'medical-team';
+    anchor.className = 'helix-doctor-roster_anchor';
+    desktop.before(anchor);
+    if (location.hash === '#medical-team') anchor.scrollIntoView();
+
+    window.matchMedia('(max-width: 768px)').addEventListener('change', function () {
+      views.forEach(updateSelection);
+    });
+    return true;
+  }
+
   function start() {
     /* `[data-doctor-group]` 는 카드 트리거 링크 (<a>) 에도 박혀 있음 — 컴포넌트
        prop 으로 Link Block 의 attribute 에 바인딩되기 때문. 컨테이너만 잡으려고
@@ -412,8 +549,8 @@
     log('found', containers.length, 'container(s)');
     /* 번들 1회 fetch → 모든 그룹이 그 결과를 공유. 폴백(번들 null)이어도
        renderGroup 안에서 fetchIndex 가 알아서 개별 fetch 로 떨어짐. */
-    fetchBundle().then(function () {
-      containers.forEach(renderGroup);
+    fetchBundle().then(function (bundle) {
+      if (!renderRoster(bundle)) containers.forEach(renderGroup);
     });
   }
 

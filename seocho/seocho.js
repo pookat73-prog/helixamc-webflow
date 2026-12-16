@@ -461,6 +461,29 @@ window.HelixBranch = window.HelixBranch || (function () {
     setTimeout(restore, 60);
   }
 
+  function trackDepartment(label) {
+    var device = window.HelixVP ? HelixVP.device() : (window.innerWidth <= 767 ? 'mobile' : 'desktop');
+    try {
+      var payload = {
+        item_type: 'doctor_dept_tab',
+        branch: window.HelixBranch.name(),
+        device: device,
+        dept: (label || '').replace(/\s+/g, ' ').trim() || 'unknown'
+      };
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', window.HelixBranch.key() + '_dept_tab_' + device, payload);
+      } else if (window.dataLayer && typeof window.dataLayer.push === 'function') {
+        payload.event = window.HelixBranch.key() + '_dept_tab_' + device;
+        window.dataLayer.push(payload);
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('click', function (event) {
+    var tab = event.target.closest('[data-doctor-department]');
+    if (tab) trackDepartment(tab.getAttribute('data-doctor-department'));
+  });
+
   function setup() {
     var tabs = document.querySelectorAll('.w-tabs');
     if (!tabs.length) return false;
@@ -479,24 +502,7 @@ window.HelixBranch = window.HelixBranch || (function () {
       wrap.querySelectorAll('.w-tab-menu .w-tab-link').forEach(function (tabLink) {
         if (tabLink.__helixTabTracked) return;
         tabLink.__helixTabTracked = true;
-        tabLink.addEventListener('click', function () {
-          var dept = (tabLink.textContent || '').replace(/\s+/g, ' ').trim();
-          var device = window.HelixVP ? HelixVP.device() : (window.innerWidth <= 767 ? 'mobile' : 'desktop');
-          var payload = {
-            item_type: 'doctor_dept_tab',
-            branch: window.HelixBranch.name(),
-            device: device,
-            dept: dept || 'unknown'
-          };
-          try {
-            if (typeof window.gtag === 'function') {
-              window.gtag('event', window.HelixBranch.key() + '_dept_tab_' + device, payload);
-            } else if (window.dataLayer && typeof window.dataLayer.push === 'function') {
-              payload.event = window.HelixBranch.key() + '_dept_tab_' + device;
-              window.dataLayer.push(payload);
-            }
-          } catch (e) {}
-        });
+        tabLink.addEventListener('click', function () { trackDepartment(tabLink.textContent); });
       });
 
       var menu = wrap.querySelector('.w-tab-menu') || wrap;

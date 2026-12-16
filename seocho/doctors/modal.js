@@ -1,26 +1,141 @@
-/* ================================================================
-   HELIX AMC — 의료진 상세 모달 (seocho/doctors/modal.js)
-   ----------------------------------------------------------------
-   사용법 (Webflow 측):
-     의료진 프로필 카드 컴포넌트 안의 "상세보기" 버튼에 다음 속성:
-       data-doctor-open="<slug>"          (필수)
-       data-doctor-group="<group-id>"     (선택, 카드 부모 컨테이너에
-                                           data-doctor-group 이 있으면 생략 가능)
-
-     또는 결합형:
-       data-doctor-open="<group>/<slug>"
-
-   데이터 위치:
-     seocho/doctors/data/<group>.json
-       → 배열, 각 객체는 schema.json 참고
-     모달 콘텐츠 (학술/경력 등) 가 아직 채워지지 않은 사람은 객체에
-     해당 필드를 비워두면 그 섹션은 자동 숨김.
-
-   페이지에 [data-doctor-open] 이 하나도 없으면 모달 코드는 listen
-   만 걸고 아무 동작 안 함 (zero overhead).
-   ================================================================ */
-
+/* Shared profile markup for the history overlay and the pre-rendered profile URLs. */
 (function () {
+  'use strict';
+
+  var departments = [
+    { key: 'internal-medicine', label: '내과', english: 'Internal Medicine', groups: ['im-1', 'im-2'] },
+    { key: 'surgery', label: '외과', english: 'Surgery', groups: ['sr-1', 'sr-2'] },
+    { key: 'diagnostic-imaging', label: '영상의학과', english: 'Diagnostic Imaging', groups: ['di-1', 'di-2', 'di-3'] },
+    { key: 'intervention', label: '인터벤션 센터', english: 'Intervention', groups: ['is-1'] },
+    { key: 'ophthalmology-dentistry', label: '안과·치과', english: 'Ophthalmology & Dentistry', groups: ['op'] },
+    { key: 'general-practice', label: '진료과', english: 'General Practice', groups: ['gp-2'] },
+    { key: 'emergency', label: '응급의학과', english: 'Emergency Medicine', groups: ['em-1'] }
+  ];
+
+  function departmentFor(group) {
+    return departments.find(function (department) { return department.groups.includes(group); }) || { label: '', english: '' };
+  }
+
+  function escape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, function (character) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+    });
+  }
+
+  function lines(value) {
+    return (Array.isArray(value) ? value : [value]).filter(function (line) {
+      return typeof line === 'string' && line.trim();
+    });
+  }
+
+  function summary(data) {
+    return lines(data.education).slice(0, 1).concat(lines(data.memberships).slice(0, 1));
+  }
+
+  function role(data, group) {
+    return [data.title, departmentFor(group).label].filter(Boolean).join(' · ');
+  }
+
+  function rowLabel(key, text) {
+    if (key === 'education') return text.match(/(?:박사|석사|학부|학사|수련의|인턴)\s*(?:졸업|수료|과정|재학)/)?.[0] || '학력';
+    if (key === 'career') return /^\s*현(?:\)|\s)/.test(text) ? '현' : '경력';
+    if (key === 'memberships') return /학회|수의사회|회원|위원/.test(text) ? '학회' : '자격';
+    if (key === 'activities') return /연수|수료|Training/i.test(text) ? '연수' : '활동';
+    return text.match(/^\s*((?:19|20)\d{2})\b|\(((?:19|20)\d{2})\)\s*$/)?.slice(1).find(Boolean) ||
+      (key === 'lectures' ? '강의' : '논문');
+  }
+
+  function section(key, label, items, heading, limit, format) {
+    if (!items.length) return '';
+    function list(entries) {
+      return '<ul>' + entries.map(function (entry) {
+        return '<li><span class="helix-doctor-modal_row-label">' + escape(rowLabel(key, entry)) + '</span>' +
+          '<span class="helix-doctor-modal_row-content">' + format(entry) + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    var extra = items.slice(limit);
+    return '<section class="helix-doctor-modal_section" id="doctor-history-' + key + '" tabindex="-1">' +
+      '<' + heading + '>' + label + '</' + heading + '>' + list(items.slice(0, limit)) +
+      (extra.length ? '<details class="helix-doctor-modal_more"><summary><span>외 ' + extra.length +
+        (key === 'publications' ? '편' : '건') + ' 더보기</span><span>접기</span></summary>' + list(extra) + '</details>' : '') + '</section>';
+  }
+
+  /* HELIX_PHOTO_SOURCES_START */
+  var photoSources = (function createPhotoSources(widths) {
+  return function photoSources(url) {
+    if (typeof url !== 'string') return {src: url || '', srcset: ''};
+    if (/-p-\d+\.(webp|jpe?g|png)$/i.test(url)) return {src: url, srcset: ''};
+    var match = url.match(/^https:\/\/(?:cdn\.prod\.website-files\.com|s3\.amazonaws\.com\/webflow-prod-assets)\/[a-f0-9]{24}\/([a-f0-9]{24})_[^?#]+\.(webp|jpe?g|png)$/i);
+    var sizes = match && widths[match[1]];
+    if (!sizes || !sizes.length) return {src: url, srcset: ''};
+    var sources = sizes.map(function (width) {
+      return {width: width, url: url.replace(/\.(webp|jpe?g|png)$/i, '-p-' + width + '.$1')};
+    });
+    return {src: sources[0].url, srcset: sources.map(function (s) { return s.url + ' ' + s.width + 'w'; }).join(', ')};
+  };
+})({"6acc8799c1eea5af072a3c51":[500,800,1080],"6acc87991efce99d35d4a035":[500,800,1080],"6b20db079c223dd96e9ddd97":[500,800,1080,1600],"6a702e1de5f12c26d2a74665":[500,800],"6acc879accadfa2706f55cff":[500,800,1080],"6acc87997098a7afca4df0b8":[500,800,1080],"6acc8799e2de1966e9fce800":[500,800,1080],"6acc87991a0f9d9c6359c243":[500,800,1080],"6acc87981a0f9d9c6359c218":[500,800,1080],"6acc8799ff2549290e9152ed":[500,800,1080],"6acc87993715fdc430ce6c72":[500,800,1080],"6acc88134b19aa91751ccd7b":[500,800,1080],"6acc879a4f1bfe253be4969c":[500,800,1080],"6acc8798968645fd9f507b68":[500,800],"6acc8813f50d04eab30a8cae":[500,800,1080],"6acc879bc1eea5af072a3cd5":[500,800,1080],"6acc879933e846e23b8f66ee":[500,800,1080],"6acc8799fd7b7753f3aa8c57":[500,800,1080],"6acc8813f2094eb23a730902":[500,800,1080],"6acc8798ccadfa2706f55beb":[500,800,1080],"6acc8798ae8c81a490a193f6":[500,800,1080],"6acc8798cdd337debbd36a22":[500,800,1080],"6acc8799a19716f481d12e91":[500,800,1080],"6acc879854f9656736fc30f3":[500,800,1080],"6acc8812e9731573a67a546a":[500,800,1080],"6a18fcd13d9fd988458bc251":[500,800],"6a18fcd8b5e0a78506661dd2":[500,800],"6a13cfb19108cc68c1e5c9ca":[500,800],"6a13b9fa37421d3256cc39cc":[500,800]});
+  /* HELIX_PHOTO_SOURCES_END */
+
+  function markup(data, group, options) {
+    options = options || {};
+    var direct = options.direct;
+    var nameId = direct ? 'helix-doctor-route-name' : 'helix-doctor-modal-name';
+    var heading = direct ? 'h1' : 'h2';
+    var sectionHeading = direct ? 'h2' : 'h3';
+    var source = photoSources(lines(data.photo)[0]);
+    var picture = source.src ? '<img class="helix-doctor-modal_photo helix-doctor-portrait" src="' +
+      escape(source.src) + '"' + (source.srcset ? ' srcset="' + escape(source.srcset) +
+      '" sizes="(max-width: 768px) 260px, (max-width: 1000px) 224px, 286px"' : '') +
+      ' alt="' + escape([data.name, data.title].filter(Boolean).join(' ')) +
+      '" width="1059" height="1336" decoding="async">' : '';
+    var skipLinks = [];
+    function historySection(key, label, jumpLabel, limit, format) {
+      var items = lines(data[key]);
+      if (items.length) skipLinks.push('<a href="#doctor-history-' + key + '">' + jumpLabel + '</a>');
+      return section(key, label, items, sectionHeading, limit || items.length, format || escape);
+    }
+
+    var credentials = historySection('education', '학력 및 수료', '학력') + historySection('career', '주요 경력', '경력') +
+      historySection('memberships', '학회 및 자격', '학회·자격') + historySection('activities', '학술 활동 및 연수', '활동·연수');
+    var research = historySection('lectures', '강의', '강의', 4) +
+      historySection('publications', '논문 및 저서', '논문·저서', 3, options.publicationHtml);
+    var specialty = lines(data.specialty);
+    var intro = lines(data.intro)[0];
+    var highlights = summary(data);
+    var department = departmentFor(group);
+    var closeButton = direct
+      ? '<a class="helix-doctor-modal_close" href="/seocho#medical-team" aria-label="닫기 — 서초 의료진 안내로">×</a>'
+      : '<button type="button" class="helix-doctor-modal_close" data-modal-close aria-label="닫기" autofocus>×</button>';
+
+    return '<article class="helix-doctor-modal_panel">' +
+      '<div class="helix-doctor-modal_bar"><p>의료진 · 서초 본원' +
+        (department.label ? ' <span> / </span> ' + escape(department.label) : '') + '</p>' + closeButton +
+        (skipLinks.length ? '<nav class="helix-doctor-modal_jump" aria-label="이력 바로가기">' + skipLinks.join('') + '</nav>' : '') +
+      '</div><div class="helix-doctor-modal_layout">' +
+      '<header class="helix-doctor-modal_header">' + picture + '<div class="helix-doctor-modal_meta">' +
+        '<p class="helix-doctor-modal_title">' + escape(role(data, group)) + '</p>' +
+        '<' + heading + ' class="helix-doctor-modal_name" id="' + nameId + '">' + escape(data.name) + '</' + heading + '>' +
+        (specialty.length ? '<p class="helix-doctor-modal_specialty">' + escape(specialty.join(' · ')) + '</p>' : '') +
+        (highlights.length ? '<div class="helix-doctor-modal_summary">' + highlights.map(function (line) {
+          return '<p>' + escape(line) + '</p>';
+        }).join('') + '</div>' : '') +
+        (intro ? '<p class="helix-doctor-modal_intro">' + escape(intro) + '</p>' : '') + '</div>' +
+      '<div class="helix-doctor-modal_contact"><p>서초 본원 진료 예약</p>' +
+        '<a href="tel:0221359119">02-2135-9119</a>' +
+        '<p>서울 서초구 신반포로 162, 르본시티 2층</p>' +
+        '<p>외래 09:00–21:00 · 응급 진료 24시간</p></div></header>' +
+      (skipLinks.length ? '<div class="helix-doctor-modal_body">' +
+        (credentials ? '<div>' + credentials + '</div>' : '') +
+        (research ? '<div>' + research + '</div>' : '') + '</div>' : '') + '</div></article>';
+  }
+
+  var profile = { departments: departments, departmentFor: departmentFor, escape: escape,
+    lines: lines, summary: summary, role: role, markup: markup };
+  if (typeof module === 'object' && module.exports) module.exports = profile;
+  else window.HelixDoctorProfile = profile;
+})();
+if (typeof window !== 'undefined') {
+(function (profile) {
   'use strict';
 
   /* 중복 주입 가드 — 디자이너 라이브 프리뷰 등에서 중복 로드 가능성 */
@@ -52,10 +167,7 @@
   var directModal = document.querySelector('[data-doctor-detail] .helix-doctor-modal-direct');
 
   function profileTitle(data, group) {
-    var departments = { 'im-1': '내과', 'im-2': '내과', 'sr-1': '외과', 'sr-2': '외과',
-      'di-1': '영상의학과', 'di-2': '영상의학과', 'di-3': '영상의학과', 'is-1': '인터벤션 센터',
-      'op': '안과·치과', 'gp-2': '진료과', 'em-1': '응급의학과' };
-    return data.name + (data.title ? ' ' + data.title : '') + ' · ' + departments[group] +
+    return data.name + (data.title ? ' ' + data.title : '') + ' · ' + profile.departmentFor(group).label +
       ' | 헬릭스동물메디컬센터 서초 본원';
   }
   function setMeta(selector, attribute, value, tag, name, nameValue) {
@@ -150,122 +262,38 @@
     return p;
   }
 
+  function jumpToHistory(event) {
+    var link = event.target.closest('.helix-doctor-modal_jump a');
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var panel = link.closest('.helix-doctor-modal_panel');
+    var section = panel.querySelector(link.hash);
+    if (!section) return;
+    event.preventDefault();
+    section.focus({ preventScroll: true });
+    var bar = link.closest('.helix-doctor-modal_bar');
+    panel.scrollTop += section.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 16;
+  }
+
   function ensureModal() {
     if (modalEl) return modalEl;
-    modalEl = document.createElement('div');
+    modalEl = document.createElement('dialog');
     modalEl.className = 'helix-doctor-modal';
-    modalEl.setAttribute('role', 'dialog');
-    modalEl.setAttribute('aria-modal', 'true');
     modalEl.setAttribute('aria-labelledby', 'helix-doctor-modal-name');
-    modalEl.innerHTML =
-      '<div class="helix-doctor-modal_backdrop" data-modal-close="1" aria-hidden="true"></div>' +
-      '<div class="helix-doctor-modal_panel" role="document">' +
-        '<button type="button" class="helix-doctor-modal_close" aria-label="닫기" data-modal-close="1">×</button>' +
-        '<div class="helix-doctor-modal_header">' +
-          '<div class="helix-doctor-modal_photo-wrap">' +
-            '<img class="helix-doctor-modal_photo" alt="" loading="eager" decoding="async" fetchpriority="high" />' +
-          '</div>' +
-          '<div class="helix-doctor-modal_meta">' +
-            '<div class="helix-doctor-modal_title"></div>' +
-            '<h2 class="helix-doctor-modal_name" id="helix-doctor-modal-name"></h2>' +
-            '<div class="helix-doctor-modal_intro"></div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="helix-doctor-modal_body"></div>' +
-      '</div>';
+    modalEl.addEventListener('click', function (event) {
+      if (event.target.closest('[data-modal-close]')) close();
+    });
+    modalEl.addEventListener('click', jumpToHistory);
+    modalEl.addEventListener('cancel', function (event) {
+      event.preventDefault();
+      close();
+    });
     document.body.appendChild(modalEl);
-
-    modalEl.addEventListener('click', function (e) {
-      if (e.target.closest('[data-modal-close]')) close();
-    });
     return modalEl;
-  }
-
-  function buildSection(title, items) {
-    if (!Array.isArray(items) || !items.length) return null;
-    var sec = document.createElement('section');
-    sec.className = 'helix-doctor-modal_section';
-    var h = document.createElement('h3');
-    h.textContent = title;
-    var ul = document.createElement('ul');
-    items.forEach(function (s) {
-      if (s == null) return;
-      var li = document.createElement('li');
-      li.textContent = String(s); /* HTML 회피 — XSS 방지 */
-      ul.appendChild(li);
-    });
-    if (!ul.childNodes.length) return null;
-    sec.appendChild(h);
-    sec.appendChild(ul);
-    return sec;
-  }
-
-  /* HELIX_PHOTO_SOURCES_START */
-  var photoSources = (function createPhotoSources(widths) {
-  return function photoSources(url) {
-    if (typeof url !== 'string') return {src: url || '', srcset: ''};
-    if (/-p-\d+\.(webp|jpe?g|png)$/i.test(url)) return {src: url, srcset: ''};
-    var match = url.match(/^https:\/\/(?:cdn\.prod\.website-files\.com|s3\.amazonaws\.com\/webflow-prod-assets)\/[a-f0-9]{24}\/([a-f0-9]{24})_[^?#]+\.(webp|jpe?g|png)$/i);
-    var sizes = match && widths[match[1]];
-    if (!sizes || !sizes.length) return {src: url, srcset: ''};
-    var sources = sizes.map(function (width) {
-      return {width: width, url: url.replace(/\.(webp|jpe?g|png)$/i, '-p-' + width + '.$1')};
-    });
-    return {src: sources[0].url, srcset: sources.map(function (s) { return s.url + ' ' + s.width + 'w'; }).join(', ')};
-  };
-})({"6acc8799c1eea5af072a3c51":[500,800,1080],"6acc87991efce99d35d4a035":[500,800,1080],"6b20db079c223dd96e9ddd97":[500,800,1080,1600],"6a702e1de5f12c26d2a74665":[500,800],"6acc879accadfa2706f55cff":[500,800,1080],"6acc87997098a7afca4df0b8":[500,800,1080],"6acc8799e2de1966e9fce800":[500,800,1080],"6acc87991a0f9d9c6359c243":[500,800,1080],"6acc87981a0f9d9c6359c218":[500,800,1080],"6acc8799ff2549290e9152ed":[500,800,1080],"6acc87993715fdc430ce6c72":[500,800,1080],"6acc88134b19aa91751ccd7b":[500,800,1080],"6acc879a4f1bfe253be4969c":[500,800,1080],"6acc8798968645fd9f507b68":[500,800],"6acc8813f50d04eab30a8cae":[500,800,1080],"6acc879bc1eea5af072a3cd5":[500,800,1080],"6acc879933e846e23b8f66ee":[500,800,1080],"6acc8799fd7b7753f3aa8c57":[500,800,1080],"6acc8813f2094eb23a730902":[500,800,1080],"6acc8798ccadfa2706f55beb":[500,800,1080],"6acc8798ae8c81a490a193f6":[500,800,1080],"6acc8798cdd337debbd36a22":[500,800,1080],"6acc8799a19716f481d12e91":[500,800,1080],"6acc879854f9656736fc30f3":[500,800,1080],"6acc8812e9731573a67a546a":[500,800,1080],"6a18fcd13d9fd988458bc251":[500,800],"6a18fcd8b5e0a78506661dd2":[500,800],"6a13cfb19108cc68c1e5c9ca":[500,800],"6a13b9fa37421d3256cc39cc":[500,800]});
-  /* HELIX_PHOTO_SOURCES_END */
-
-  function render(data, group) {
-    var m = ensureModal();
-    var panel = m.querySelector('.helix-doctor-modal_panel');
-    var img = m.querySelector('.helix-doctor-modal_photo');
-    /* 사진은 선택. 빈 값이면 photo-wrap 통째로 숨겨 헤더가 텍스트만으로
-       자연스럽게 정렬되게 함 (회색 빈 박스 보이는 사고 방지). */
-    if (data.photo) {
-      var photo = photoSources(data.photo);
-      img.sizes = '(max-width: 767px) 108px, 135px';
-      if (photo.srcset) img.srcset = photo.srcset;
-      else img.removeAttribute('srcset');
-      img.src = photo.src;
-      img.alt = data.name || '';
-      panel.classList.remove('has-no-photo');
-    } else {
-      img.removeAttribute('srcset');
-      img.removeAttribute('sizes');
-      img.removeAttribute('src');
-      img.alt = '';
-      panel.classList.add('has-no-photo');
-    }
-    m.querySelector('.helix-doctor-modal_title').textContent = data.title || '';
-    m.querySelector('.helix-doctor-modal_name').textContent  = data.name  || '';
-    m.querySelector('.helix-doctor-modal_intro').textContent = data.intro || '';
-
-    var body = m.querySelector('.helix-doctor-modal_body');
-    body.innerHTML = '';
-    /* 섹션 라벨 → 데이터 키. 키가 없거나 빈 배열이면 그 섹션 자동 생략. */
-    var sections = [
-      ['학력',       data.education],
-      ['경력',       data.career],
-      ['세부 진료',  data.specialty],
-      ['학회 / 자격', data.memberships],
-      ['학술 활동',  data.activities],
-      ['강의',       data.lectures],
-      ['논문 / 저서', data.publications]
-    ];
-    sections.forEach(function (pair) {
-      var sec = buildSection(pair[0], pair[1]);
-      if (sec) body.appendChild(sec);
-    });
-
-    /* 패널 스크롤 위치 초기화 — 직전에 다른 의료진 열어 스크롤 내려둔 경우 보정 */
-    var panel = m.querySelector('.helix-doctor-modal_panel');
-    if (panel) panel.scrollTop = 0;
   }
 
   var doctorReader = null;
   var doctorContext = null;
-  function open(data, group, fromHistory) {
+  function open(data, group, trigger) {
     if (doctorReader) doctorReader.stop();
     doctorContext = { item_type: 'doctor_detail', branch: '서초', group: group,
       slug: data.slug, doctor: data.name || data.slug, view_type: 'modal', page: 'seocho',
@@ -276,49 +304,44 @@
     window.__helixDoctorContext = doctorContext;
     if (window.HelixMeasure) doctorReader = window.HelixMeasure.reader('doctor_detail_read', doctorContext);
     var m = ensureModal();
-    render(data, group);
-    if (!fromHistory) rememberRoute(data, group);
-    lastFocus = document.activeElement;
+    m.innerHTML = '<div class="helix-doctor-modal_backdrop" data-modal-close aria-hidden="true"></div>' +
+      profile.markup(data, group);
+    if (trigger) {
+      lastFocus = trigger;
+      rememberRoute(data, group);
+    } else {
+      lastFocus = document.activeElement;
+    }
     document.documentElement.classList.add('helix-doctor-modal-open');
     document.body.classList.add('helix-doctor-modal-open');
-    /* display:none → flex 토글 후 다음 프레임에 .is-open 부여해야
-       opacity / transform 트랜지션이 정상 발사. */
-    m.style.display = 'flex';
-    requestAnimationFrame(function () {
-      m.classList.add('is-open');
-      var closeBtn = m.querySelector('.helix-doctor-modal_close');
-      if (closeBtn) {
-        try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
-      }
-    });
+    m.classList.add('is-open');
+    if (!m.open) m.showModal();
+    m.querySelector('.helix-doctor-modal_close').focus({ preventScroll: true });
   }
 
-  function close(fromHistory) {
-    if (directModal) { location.assign('/seocho#medical-team'); return; }
-    if (closingHistory && !fromHistory) return;
-    if (!fromHistory && history.state && history.state.helixDoctorModal &&
-        history.state.helixDoctorModal.owner === routeOwner) {
-      closingHistory = true;
-      history.back();
-      return;
-    }
-    if (!modalEl || !modalEl.classList.contains('is-open')) return;
+  function dismiss() {
+    if (!modalEl || !modalEl.open) return;
     if (doctorReader) { doctorReader.stop(); doctorReader = null; }
     if (window.HelixMeasure) window.HelixMeasure.emit('doctor_detail_close', doctorContext);
     window.__helixDoctorContext = null;
     modalEl.classList.remove('is-open');
     document.documentElement.classList.remove('helix-doctor-modal-open');
     document.body.classList.remove('helix-doctor-modal-open');
-    /* 트랜지션 끝난 뒤 display:none 으로 복귀 — 백그라운드 인터랙션 차단 해제 */
-    setTimeout(function () {
-      if (modalEl && !modalEl.classList.contains('is-open')) {
-        modalEl.style.display = '';
-      }
-    }, 320);
-    if (lastFocus && typeof lastFocus.focus === 'function') {
-      try { lastFocus.focus({ preventScroll: true }); } catch (e) { lastFocus.focus(); }
-    }
+    modalEl.close();
+    if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
     lastFocus = null;
+  }
+
+  function close() {
+    if (directModal) { location.assign('/seocho#medical-team'); return; }
+    if (closingHistory) return;
+    ++routeVersion;
+    dismiss();
+    if (history.state && history.state.helixDoctorModal &&
+        history.state.helixDoctorModal.owner === routeOwner) {
+      closingHistory = true;
+      history.back();
+    }
   }
 
   window.addEventListener('popstate', function (event) {
@@ -328,15 +351,16 @@
     if (baseContext && route && route.owner === routeOwner &&
         location.pathname === '/doctors/' + route.slug) {
       fetchDoctor(route.group, route.slug).then(function (data) {
-        if (data && version === routeVersion) { routeMeta(data, route.group); open(data, route.group, true); }
+        if (data && version === routeVersion) { routeMeta(data, route.group); open(data, route.group); }
       });
     } else if (baseContext) {
-      close(true);
+      dismiss();
       restoreMeta();
     }
   });
 
   if (directModal) {
+    directModal.addEventListener('click', jumpToHistory);
     document.documentElement.classList.add('helix-doctor-modal-open');
     document.body.classList.add('helix-doctor-modal-open');
     var directClose = directModal.querySelector('.helix-doctor-modal_close');
@@ -347,7 +371,7 @@
 
   /* ── ESC 닫기 ─────────────────────────────────────────────── */
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && (directModal || (modalEl && modalEl.classList.contains('is-open')))) {
+    if (e.key === 'Escape' && directModal) {
       e.preventDefault();
       close();
     }
@@ -387,6 +411,7 @@
     var raw = trigger.getAttribute('data-doctor-open') || '';
     if (!raw) return;
     e.preventDefault();
+    if (closingHistory) return;
 
     var group = trigger.getAttribute('data-doctor-group');
     var slug  = raw;
@@ -451,14 +476,15 @@
         /* 그래도 모달은 열어서 "정보 없음" 표시 — 빈 화면 보고 당황 안 하도록.
            파일 자체가 없거나(404) 네트워크 실패 모두 동일 처리. */
         data = {
-          name: slug,
+          name: trigger.getAttribute('data-doctor-name') || doctorNameNear(trigger) || slug,
           title: '',
           intro: '상세 정보 준비 중입니다.'
         };
       }
-      open(data, group);
+      open(data, group, trigger);
     });
   });
 
   log('ready (ref=' + getRef() + ')');
-})();
+})(window.HelixDoctorProfile);
+}
