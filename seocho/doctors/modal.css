@@ -4,11 +4,17 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   display: none !important;
 }
 
+#vets,
+#vets_M,
+.helix-doctor-roster,
+.helix-doctor-modal {
+  --doctor-paper: #fff;
+}
+
 .helix-doctor-roster,
 .helix-doctor-modal {
   --doctor-ink: #0d1117;
   --doctor-body: #101c28;
-  --doctor-paper: #fff;
   --doctor-wash: #f4f7fb;
   --doctor-blue: #0075d6;
   --doctor-line: #e5eaf0;
@@ -57,11 +63,11 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
 .helix-doctor-tile {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(32%, 148px)) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(14px, 2.35vw, 34px);
+  gap: clamp(14px, 1.8vw, 24px);
   min-width: 0;
-  padding-block: clamp(24px, 2.5vw, 36px);
+  padding: clamp(15px, 1.45vw, 21px) clamp(12px, 1.4vw, 20px);
   border-top: 1px solid var(--doctor-line);
 }
 
@@ -76,22 +82,20 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   aspect-ratio: 1059 / 1336;
   object-fit: contain;
   object-position: center;
-  border-radius: 12px 32px 12px 12px;
+  border-radius: 0 28px 0 0;
   background: var(--doctor-wash);
+  box-shadow: 0 0 0 1px var(--doctor-line);
 }
-
-.helix-doctor-tile .helix-doctor-portrait { border-radius: 0 28px 0 0; }
 
 .helix-doctor-tile_info {
   display: flex;
   flex-direction: column;
-  align-self: stretch;
   min-width: 0;
-  gap: 9px;
+  gap: 7px;
 }
 
 .helix-doctor-tile_heading {
-  padding-bottom: clamp(10px, 1.3vw, 16px);
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--doctor-line);
 }
 
@@ -113,7 +117,7 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
 .helix-doctor-tile_heading h3 {
   margin-top: 5px;
   color: var(--doctor-ink);
-  font-size: clamp(25px, 2.45vw, 36px);
+  font-size: clamp(23px, 2.35vw, 32px);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.06em;
@@ -129,12 +133,11 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
 .helix-doctor-tile_summary p + p { margin-top: 3px; }
 
 .helix-doctor-tile .helix-doctor-tile_link {
-  align-self: flex-end;
+  align-self: flex-start;
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  margin-top: auto;
+  min-height: 26px;
   color: var(--doctor-body);
   font-size: 13px;
   font-weight: 600;
@@ -189,6 +192,17 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
   background: var(--doctor-paper);
 }
 
+/* 이력이 두 줄 이하이면 사진과 패널 폭도 함께 줄인다. */
+.helix-doctor-modal_panel:not(:has(
+  .helix-doctor-modal_body > :nth-child(2),
+  .helix-doctor-modal_section + .helix-doctor-modal_section,
+  .helix-doctor-modal_section li:nth-child(3)
+)) {
+  width: min(100%, 820px);
+
+  & .helix-doctor-modal_photo { max-width: 172px; }
+}
+
 .helix-doctor-modal_bar {
   position: sticky;
   top: 0;
@@ -224,15 +238,17 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
 
 .helix-doctor-modal_layout {
   display: grid;
+  align-items: start;
   grid-template-columns: minmax(0, 0.86fr) minmax(0, 2fr);
   gap: clamp(22px, 3vw, 44px);
-  padding: 18px clamp(24px, 3.2vw, 46px) clamp(26px, 3.6vw, 48px);
+  padding: 14px clamp(24px, 3.2vw, 46px) clamp(20px, 2.5vw, 32px);
   overflow-wrap: anywhere;
 }
 
 .helix-doctor-modal_layout:not(:has(.helix-doctor-modal_body)) { grid-template-columns: minmax(0, 360px); }
 .helix-doctor-modal_header { min-width: 0; }
-.helix-doctor-modal_header:has(.helix-doctor-portrait) .helix-doctor-modal_meta { margin-top: 18px; }
+.helix-doctor-modal_photo { max-width: 220px; }
+.helix-doctor-modal_header:has(.helix-doctor-portrait) .helix-doctor-modal_meta { margin-top: 12px; }
 .helix-doctor-modal_title:empty { display: none; }
 
 .helix-doctor-modal .helix-doctor-modal_name {
@@ -253,7 +269,7 @@ body:has([data-doctor-roster-ready]) :is(.helix-mini-tabmenu, .helix-mini-tabsel
 .helix-doctor-modal_contact {
   display: grid;
   gap: 3px;
-  margin-top: 24px;
+  margin-top: 16px;
   font-size: 12px;
 }
 .helix-doctor-modal_contact p:first-child { font-weight: 700; }
@@ -351,9 +367,8 @@ body:has(.helix-doctor-route) { margin: 0; background: #f4f7fb; overflow: hidden
   .helix-doctor-roster_grid { grid-template-columns: minmax(0, 1fr); }
   .helix-doctor-roster_grid::before { display: none; }
   .helix-doctor-tile:nth-child(2) { border-top: 1px solid var(--doctor-line); }
-  .helix-doctor-tile { grid-template-columns: minmax(0, min(39%, 152px)) minmax(0, 1fr); }
+  .helix-doctor-tile { grid-template-columns: minmax(0, min(34%, 124px)) minmax(0, 1fr); }
   .helix-doctor-tile_text-only { grid-template-columns: minmax(0, 1fr); }
-  .helix-doctor-tile .helix-doctor-tile_link { align-self: flex-start; }
 
   .helix-doctor-modal { padding: 12px; }
   .helix-doctor-modal_bar { padding: 8px 16px 0; }
@@ -378,11 +393,11 @@ body:has(.helix-doctor-route) { margin: 0; background: #f4f7fb; overflow: hidden
   .helix-doctor-modal_layout,
   .helix-doctor-modal_layout:not(:has(.helix-doctor-modal_body)) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding: 16px 16px 26px;
+    gap: 20px;
+    padding: 14px 16px 20px;
   }
 
-  .helix-doctor-modal_photo { max-width: min(100%, 260px); }
+  .helix-doctor-modal_photo { max-width: 196px; }
   .helix-doctor-modal_body { padding: 0; border: 0; }
   .helix-doctor-modal_section { scroll-margin-top: 100px; }
 }

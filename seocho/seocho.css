@@ -14,6 +14,32 @@ section.subheader {
   margin-top: -1px !important;
 }
 
+/* 서초 의료진의 Webflow 분과 탭 */
+:is(#vets, #vets_M),
+:is(#vets, #vets_M) .w-tab-menu {
+  background-color: var(--메인-화이트);
+}
+
+:is(#vets, #vets_M) .w-tab-menu .w-tab-link {
+  min-height: 44px;
+  padding-block: 10px;
+  border-bottom: 0;
+  border-radius: 0;
+  background-color: var(--투명);
+  box-shadow: none;
+}
+
+:is(#vets, #vets_M) .w-tab-menu .w-tab-link.w--current {
+  border-top-right-radius: 12px;
+  background-color: var(--doctor-paper);
+  box-shadow: 0 -2px 6px color-mix(in srgb, var(--메인-블랙) 11%, var(--투명));
+}
+
+:is(#vets, #vets_M) .w-tab-menu + div {
+  background-color: var(--doctor-paper);
+  box-shadow: 0 5px 12px -5px color-mix(in srgb, var(--메인-블랙) 14%, var(--투명));
+}
+
 /* ================================================================
    의료진 분과 탭 — 탭 박스 높이 정규화
    ================================================================
