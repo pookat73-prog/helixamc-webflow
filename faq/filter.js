@@ -119,6 +119,41 @@
     return true;
   }
 
+  /* 직접 공유한 질문은 현재 필터/페이지 안에 표시한 뒤 이동한다.
+     이후 사용자가 고른 필터나 페이지는 hashchange 전까지 그대로 둔다. */
+  function revealHashItem() {
+    var id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    if (!id || !listEl) return;
+    var target = document.getElementById(id);
+    var all = items();
+    if (all.indexOf(target) < 0) return;
+
+    // 대상 질문을 가리는 그룹만 해제한다. 호환되는 선택은 유지한다.
+    for (var g = 0; g < GROUPS.length; g++) {
+      var wanted = Object.keys(GROUPS[g].active);
+      var have = attrValues(target, GROUPS[g].attr);
+      if (!wanted.length || wanted.some(function (v) { return have.indexOf(v) >= 0; })) continue;
+      GROUPS[g].active = {};
+      for (var c = 0; c < GROUPS[g].chips.length; c++) {
+        GROUPS[g].chips[c].classList.remove('is-on');
+        GROUPS[g].chips[c].setAttribute('aria-pressed', 'false');
+      }
+    }
+    var matched = all.filter(matchesFilter);
+    currentPage = Math.floor(matched.indexOf(target) / PAGE_SIZE) + 1;
+    apply();
+
+    // 일반 탭에서 들어온 질문도 기존 Webflow 탭 동작으로 연다.
+    var name = document.querySelector('.faq_tab-name');
+    var tab = name && name.closest ? name.closest('.w-tab-link') : null;
+    if (tab && !tab.classList.contains('w--current')) tab.click();
+    (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); })(function () {
+      var top = target.getBoundingClientRect().top + window.pageYOffset - headerBottom() - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    });
+  }
+
   function apply() {
     var its = items();
 
@@ -421,12 +456,14 @@
     if (!GROUPS.length) return false;
 
     apply();
+    revealHashItem();
     return true;
   }
 
   function start() {
     window.addEventListener('scroll', onScrollResize, { passive: true });
     window.addEventListener('resize', onScrollResize);
+    window.addEventListener('hashchange', revealHashItem);
     if (build()) {
       log('필터 준비 완료 — 그룹', GROUPS.length, '개');
       return;
