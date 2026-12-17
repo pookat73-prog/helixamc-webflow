@@ -229,7 +229,10 @@
      내려받게 되고, jsDelivr 도 매번 원본을 새로 떠오는 게 됨(트래픽 폭증).
      배포하면 SHA 자체가 바뀌므로 버스터 없이도 새 코드는 항상 즉시 반영된다.
      내용이 바뀔 수 있는 @branch 폴백일 때만 버스터를 붙인다. */
+  // Route only the three selector-migrated modules to this isolated immutable revision.
+  var hxHomeTitleSelectorRef = (document.currentScript && document.currentScript.src || '').match(/helixamc-webflow@([0-9a-f]{40})\//i);
   function cdn(ref, path) {
+    if (hxHomeTitleSelectorRef && /^(global\/section-reach|home\/global\/(coming-soon|sections-animations))\.js$/.test(path)) ref = hxHomeTitleSelectorRef[1];
     var q = /^[0-9a-f]{7,40}$/i.test(ref) ? '' : ('?t=' + Math.floor(Date.now() / 60000));
     return 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + ref + '/' + path + q;
   }

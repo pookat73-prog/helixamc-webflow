@@ -23,7 +23,7 @@ function fixture({hostname='www.helix-amc.com',pathname='/',noMeasure=false,muta
   count(name){return events.filter(e=>e.event===name).length;},dwell(name){return events.filter(e=>e.event===name).reduce((n,e)=>n+e.params.dwell_sec,0);},get queries(){return queries;},get pending(){return frames.length;}
  };
 }
-const sec2='.home_background_2 h2.home_title',sec3='.home_background_3 h2.home_title, .home_background_3-mobile h2.home_title';
+const sec2='.home_background_2 h2[data-hx-home-title]',sec3='.home_background_3 h2[data-hx-home-title], .home_background_3-mobile h2[data-hx-home-title]';
 test('native home headings register before animation hooks; hidden desktop cannot suppress mobile',()=>{
  const f=fixture(),two=f.element(),desktop=f.element({visible:false}),mobile=f.element();
  f.selectors.set(sec2,[two]);f.selectors.set(sec3,[desktop,mobile]);f.run();f.enter(two,desktop,mobile);

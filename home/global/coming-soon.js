@@ -718,9 +718,9 @@
   function prepareHomeViewport() {
     /* Section animation hooks do not depend on the Hero viewport layout. */
     [
-      '.home_background_2 h2.home_title',
-      '.home_background_3 h2.home_title',
-      '.home_background_3-mobile h2.home_title'
+      '.home_background_2 h2[data-hx-home-title]',
+      '.home_background_3 h2[data-hx-home-title]',
+      '.home_background_3-mobile h2[data-hx-home-title]'
     ].forEach(function (selector) {
       /* Mark every consumer; a hidden copy must not take the visible one's hook.
          Sections owns visibility and first-exposure initialization. */

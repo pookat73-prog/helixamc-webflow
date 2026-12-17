@@ -84,8 +84,8 @@
   var SECTIONS = {
     home: [
       { key: 'hero',   label: '메인 첫화면',   sel: '.home_slogan, [class*="lackFrame_Image"]' },
-      { key: 'sec2',   label: '섹션2',         sel: '.home_background_2 h2.home_title', fallbackSel: '.section2-heading', fallbackNth: 0 },
-      { key: 'sec3',   label: '섹션3',         sel: '.home_background_3 h2.home_title, .home_background_3-mobile h2.home_title', fallbackSel: '.section2-heading', fallbackNth: 1 },
+      { key: 'sec2',   label: '섹션2',         sel: '.home_background_2 h2[data-hx-home-title]', fallbackSel: '.section2-heading', fallbackNth: 0 },
+      { key: 'sec3',   label: '섹션3',         sel: '.home_background_3 h2[data-hx-home-title], .home_background_3-mobile h2[data-hx-home-title]', fallbackSel: '.section2-heading', fallbackNth: 1 },
       { key: 'branch', label: '지점 카드',     sel: '.home_branch-card' },
       { key: 'svicc',  label: 'SVICC',        sel: '.home_background_svicc' }
     ],
