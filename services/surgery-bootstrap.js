@@ -346,466 +346,60 @@
   }
 })();
 
-/* 통증 관리: 원은 환자의 안정된 기준점으로 고정하고, 바깥 격자만 정렬되어 안정으로 수렴한다. */
+/* 통증 관리: 첫 진입 시 코랄에서 블루로 전환하고, 두 궤도를 유지한다. */
 (function () {
   'use strict';
 
-  if (window.__HELIX_SURGERY_PAIN_MOTION__) return;
+  function initPainOrbit() {
+    var grid = document.querySelector('.hx-sg-pain-grid');
+    var section = grid && grid.closest('section');
+    var oval = section && section.querySelector('.hx-sg-pain-oval');
+    if (!oval || section.hasAttribute('data-hx-sg-pain-orbit')) return;
 
-  function initPainMotion() {
-    if (window.__HELIX_SURGERY_PAIN_MOTION__) return;
+    var effects = document.createElement('div');
+    effects.className = 'hx-sg-pain-effects';
+    effects.setAttribute('aria-hidden', 'true');
+    effects.innerHTML = [
+      '<span class="hx-sg-pain-rim"></span>',
+      '<span class="hx-sg-pain-release"></span>',
+      '<div class="hx-sg-pain-track hx-sg-pain-track-inner">',
+      '<svg viewBox="0 0 100 100" focusable="false"><path vector-effect="non-scaling-stroke" d="M50 0A50 50 0 0 1 96.4 31.3 M28.1 94.94A50 50 0 0 1 7.6 76.5"/></svg>',
+      '<span class="hx-sg-pain-dot"></span>',
+      '</div>',
+      '<div class="hx-sg-pain-track hx-sg-pain-track-outer">',
+      '<svg viewBox="0 0 100 100" focusable="false"><path vector-effect="non-scaling-stroke" d="M89.4 19.2A50 50 0 0 1 93.3 75 M15.3 86A50 50 0 0 1 1.7 37.1"/></svg>',
+      '</div>'
+    ].join('');
+    oval.prepend(effects);
+    section.setAttribute('data-hx-sg-pain-orbit', 'ready');
 
-    var oval = document.querySelector('.hx-sg-pain-oval');
-    if (!oval) return;
-
-    var section = oval.closest('section');
-    if (!section) return;
-
-    window.__HELIX_SURGERY_PAIN_MOTION__ = true;
-
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var duration = 6400;
-  var ns = 'http://www.w3.org/2000/svg';
-  var frame = 0;
-  var start = 0;
-  var elapsed = 0;
-  var finishedAt = 0;
-  var started = false;
-
-  section.setAttribute('data-hx-sg-pain-motion', '');
-
-  var art = document.createElementNS(ns, 'svg');
-  art.classList.add('hx-sg-pain-art');
-  art.setAttribute('viewBox', '0 0 600 600');
-  art.setAttribute('aria-hidden', 'true');
-  art.setAttribute('focusable', 'false');
-  art.innerHTML = [
-    '<defs>',
-    '<linearGradient id="hx-sg-pain-core" gradientUnits="userSpaceOnUse" x1="-150" y1="300" x2="750" y2="300">',
-    '<stop id="hx-sg-pain-core-start" offset="0" stop-color="#d60019"/>',
-    '<stop id="hx-sg-pain-core-end" offset="1" stop-color="#d60019"/>',
-    '</linearGradient>',
-    '<linearGradient id="hx-sg-pain-line" gradientUnits="userSpaceOnUse" x1="-600" y1="300" x2="1200" y2="300">',
-    '<stop id="hx-sg-pain-line-blue-left" offset="0" stop-color="#d60019"/>',
-    '<stop id="hx-sg-pain-line-front-red-left" offset=".5" stop-color="#d60019"/>',
-    '<stop id="hx-sg-pain-line-red-left" offset="0" stop-color="#d60019"/>',
-    '<stop id="hx-sg-pain-line-red-right" offset="1" stop-color="#d60019"/>',
-    '<stop id="hx-sg-pain-line-front-red-right" offset=".5" stop-color="#d60019"/>',
-    '<stop id="hx-sg-pain-line-blue-right" offset="1" stop-color="#d60019"/>',
-    '</linearGradient>',
-    '<radialGradient id="hx-sg-pain-clear"><stop offset=".87" stop-color="black"/><stop offset="1" stop-color="white"/></radialGradient>',
-    '<radialGradient id="hx-sg-pain-fade"><stop offset=".55" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>',
-    '<mask id="hx-sg-pain-mask" x="-600" y="-300" width="1800" height="1200" maskUnits="userSpaceOnUse">',
-    '<ellipse cx="300" cy="300" rx="860" ry="520" fill="url(#hx-sg-pain-fade)"/>',
-    '<circle cx="300" cy="300" r="380" fill="url(#hx-sg-pain-clear)"/>',
-    '</mask>',
-    '<radialGradient id="hx-sg-pain-atmosphere"><stop offset=".55" stop-color="white" stop-opacity="0"/><stop id="hx-sg-pain-field-color" offset=".83" stop-color="#d60019" stop-opacity=".10"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>',
-    '</defs>',
-    '<ellipse id="hx-sg-pain-field" cx="300" cy="300" rx="375" ry="375" fill="url(#hx-sg-pain-atmosphere)" opacity="0"/>',
-    '<g id="hx-sg-pain-sheet" fill="none" stroke="url(#hx-sg-pain-line)" stroke-linecap="round" stroke-linejoin="round" mask="url(#hx-sg-pain-mask)" opacity="0"></g>',
-    '<path id="hx-sg-pain-wave" fill="none" stroke="url(#hx-sg-pain-line)" stroke-width="1.65" stroke-linecap="round" mask="url(#hx-sg-pain-mask)" opacity="0"/> '
-  ].join('');
-  oval.prepend(art);
-
-  var rippleLayer = document.createElement('span');
-  rippleLayer.className = 'hx-sg-pain-ripples';
-  rippleLayer.setAttribute('aria-hidden', 'true');
-  rippleLayer.innerHTML = '<span class="hx-sg-pain-ripple"></span><span class="hx-sg-pain-ripple"></span>';
-  art.after(rippleLayer);
-  var ripples = Array.prototype.slice.call(rippleLayer.children);
-
-  var sheet = art.querySelector('#hx-sg-pain-sheet');
-  var centerWave = art.querySelector('#hx-sg-pain-wave');
-  var field = art.querySelector('#hx-sg-pain-field');
-  var fieldColor = art.querySelector('#hx-sg-pain-field-color');
-  var mask = art.querySelector('#hx-sg-pain-mask');
-  var maskEllipse = mask.querySelector('ellipse');
-  var maskCircle = mask.querySelector('circle');
-  var mobilePainLayers = window.matchMedia('(max-width: 767px)');
-  var motionZone = null;
-  var coreStart = art.querySelector('#hx-sg-pain-core-start');
-  var coreEnd = art.querySelector('#hx-sg-pain-core-end');
-  var lineBlueLeft = art.querySelector('#hx-sg-pain-line-blue-left');
-  var lineFrontRedLeft = art.querySelector('#hx-sg-pain-line-front-red-left');
-  var lineRedLeft = art.querySelector('#hx-sg-pain-line-red-left');
-  var lineRedRight = art.querySelector('#hx-sg-pain-line-red-right');
-  var lineFrontRedRight = art.querySelector('#hx-sg-pain-line-front-red-right');
-  var lineBlueRight = art.querySelector('#hx-sg-pain-line-blue-right');
-  var horizontal = [];
-  var vertical = [];
-
-  function syncMobilePainLayers() {
-    if (mobilePainLayers.matches) {
-      if (!motionZone) {
-        motionZone = document.createElement('div');
-        motionZone.className = 'hx-sg-pain-motion-zone';
-        motionZone.setAttribute('aria-hidden', 'true');
-        var symbol = document.createElement('img');
-        var ref = window.HELIX_REF || (/\.webflow\.io$/i.test(location.hostname) ? 'staging' : 'main');
-        symbol.className = 'hx-sg-pain-symbol';
-        symbol.src = 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@' + ref + '/' + encodeURIComponent('심볼.svg');
-        symbol.alt = '';
-        symbol.draggable = false;
-        motionZone.appendChild(symbol);
-      }
-      if (!motionZone.parentNode) {
-        var anchor = oval;
-        while (anchor.parentNode !== section) anchor = anchor.parentNode;
-        section.insertBefore(motionZone, anchor);
-      }
-      motionZone.prepend(art, rippleLayer);
-      art.setAttribute('viewBox', '0 185 600 527');
-      art.setAttribute('preserveAspectRatio', 'none');
-      maskEllipse.setAttribute('rx', '900');
-      maskEllipse.setAttribute('ry', '900');
-      maskEllipse.setAttribute('fill', 'white');
-      maskCircle.setAttribute('r', '31');
-      return;
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function play() {
+      section.setAttribute('data-hx-sg-pain-orbit', reduced.matches ? 'steady' : 'playing');
     }
 
-    oval.prepend(art);
-    art.after(rippleLayer);
-    art.setAttribute('viewBox', '0 0 600 600');
-    art.removeAttribute('preserveAspectRatio');
-    maskEllipse.setAttribute('rx', '860');
-    maskEllipse.setAttribute('ry', '520');
-    maskEllipse.setAttribute('fill', 'url(#hx-sg-pain-fade)');
-    maskCircle.setAttribute('r', '380');
-    if (motionZone) motionZone.remove();
-  }
-
-  syncMobilePainLayers();
-  if (mobilePainLayers.addEventListener) {
-    mobilePainLayers.addEventListener('change', syncMobilePainLayers);
-  } else {
-    mobilePainLayers.addListener(syncMobilePainLayers);
-  }
-
-  function makePath(opacity, width) {
-    var path = document.createElementNS(ns, 'path');
-    path.setAttribute('opacity', opacity);
-    path.setAttribute('stroke-width', width);
-    sheet.appendChild(path);
-    return path;
-  }
-
-  for (var h = 0; h < 11; h += 1) horizontal.push(makePath('.19', '.85'));
-  for (var v = 0; v < 19; v += 1) vertical.push(makePath('.12', '.75'));
-
-  function clamp(value) {
-    return Math.min(1, Math.max(0, value));
-  }
-
-  function smooth(value) {
-    value = clamp(value);
-    return value < .5
-      ? 8 * value * value * value * value
-      : 1 - Math.pow(-2 * value + 2, 4) / 2;
-  }
-
-  function span(time, from, to) {
-    return smooth((time - from) / (to - from));
-  }
-
-  function accelerate(value) {
-    return Math.pow(clamp(value), 4.2);
-  }
-
-  function backOut(value) {
-    value = clamp(value);
-    var c1 = 1.70158;
-    var c3 = c1 + 1;
-    return 1 + c3 * Math.pow(value - 1, 3) + c1 * Math.pow(value - 1, 2);
-  }
-
-  function torsionNode(u, v, centre, direction, active, clock) {
-    var dx = u - centre;
-    var envelope = Math.exp(-(dx * dx / (2 * 275 * 275) + v * v / (2 * 350 * 350)));
-    var diamond = Math.max(0, 1 - Math.abs(dx) / 430 - Math.abs(v) / 500);
-    var irregular = 1
-      + .10 * Math.sin(clock * 1.65 + centre * .011)
-      + .055 * Math.sin(clock * .82 + dx * .016 - v * .010);
-    var angle = direction * active * envelope * (.55 + .20 * diamond) * irregular;
-    var stretchX = 1 + active * envelope * (.37 + .10 * Math.sin(clock * 1.18 + centre * .012));
-    var squeezeY = 1 - active * envelope * (.23 + .06 * Math.cos(clock * 1.42 - dx * .012));
-    var x = dx * stretchX;
-    var y = v * squeezeY;
-    var targetX = centre + x * Math.cos(angle) - y * Math.sin(angle);
-    var targetY = x * Math.sin(angle) + y * Math.cos(angle);
-    return [u + (targetX - u) * envelope, v + (targetY - v) * envelope];
-  }
-
-  function meshClockAt(clock) {
-    return clock < 1.85 ? clock * 3.4 : 1.85 * 3.4 + (clock - 1.85) * 2.2;
-  }
-
-  function meshSurface(u, clock) {
-    return (mobilePainLayers.matches ? 1.42 : 1.35)
-      * Math.sin(u / (mobilePainLayers.matches ? 122 : 150) - meshClockAt(clock));
-  }
-
-  function rawMeshPoint(u, v, motion) {
-    var active = motion.twist;
-    var node = torsionNode(u, v, -470, 1, active, motion.clock);
-    node = torsionNode(node[0], node[1], 470, -1, active, motion.clock);
-    var xNode = node[0];
-    var yNode = node[1];
-    var band = yNode * (1 - active * .075);
-    var swell = 1 + .88 * Math.sin(Math.PI * clamp((motion.clock - .08) / 1.25));
-    var amplitude = (mobilePainLayers.matches ? 64 : 52) * motion.rise * swell;
-    var irregularWave = (mobilePainLayers.matches ? .12 : .10)
-      * Math.sin(xNode / (mobilePainLayers.matches ? 50 : 58) + motion.clock * 1.16 + yNode / 175);
-    var wave = amplitude * (meshSurface(xNode, motion.clock) + irregularWave);
-    var ripple = motion.rise * ((mobilePainLayers.matches ? 28 : 22) + 10 * active)
-      * Math.sin(yNode / 165 + xNode / 230 - motion.clock * 1.25)
-      + active * 9 * Math.sin(xNode / 74 + yNode / 108 + motion.clock * .92);
-    var x = xNode * (1 + active * .05 * Math.cos(xNode / 210 + motion.clock * .84));
-    var y = band * .86 + ripple + wave;
-    var rotation = -.10;
-    return [
-      300 + x * Math.cos(rotation) - y * Math.sin(rotation),
-      300 + x * Math.sin(rotation) + y * Math.cos(rotation)
-    ];
-  }
-
-  function anchoredSpine(u, motion) {
-    var spine = rawMeshPoint(u, 0, motion);
-    if (!mobilePainLayers.matches) return spine;
-    var local = motion.anchor * Math.exp(-(u * u) / (2 * 190 * 190));
-    return [
-      spine[0] + (300 - motion.center[0]) * local,
-      spine[1] + (300 - motion.center[1]) * local
-    ];
-  }
-
-  function point(u, v, motion) {
-    var raw = rawMeshPoint(u, v, motion);
-    if (!mobilePainLayers.matches && (!motion.collapse || v === 0)) return raw;
-    var spine = v === 0 ? raw : rawMeshPoint(u, 0, motion);
-    var local = mobilePainLayers.matches
-      ? motion.anchor * Math.exp(-(u * u) / (2 * 190 * 190))
-      : 0;
-    return [
-      raw[0] + (spine[0] - raw[0]) * motion.collapse + (mobilePainLayers.matches ? (300 - motion.center[0]) * local : 0),
-      raw[1] + (spine[1] - raw[1]) * motion.collapse + (mobilePainLayers.matches ? (300 - motion.center[1]) * local : 0)
-    ];
-  }
-
-  function gridPath(index, isHorizontal, motion) {
-    var d = '';
-    for (var i = 0; i <= 64; i += 1) {
-      var u = isHorizontal ? -900 + i / 64 * 1800 : (index - 9) * 90;
-      var v = isHorizontal ? (index - 5) * 85 : -520 + i / 64 * 1040;
-      var p = point(u, v, motion);
-      d += (i ? 'L' : 'M') + p[0].toFixed(2) + ',' + p[1].toFixed(2) + ' ';
-    }
-    return d;
-  }
-
-  function impulsePath(progress, strength, motion) {
-    var d = '';
-    var front = mobilePainLayers.matches ? 900 * progress : 380 + 700 * progress;
-    var width = 20 + 26 * progress;
-    var amplitude = (108 - 72 * progress) * strength;
-    var feather = 14 + 14 * progress;
-    for (var i = 0; i <= 128; i += 1) {
-      var u = -900 + i / 128 * 1800;
-      var distance = Math.abs(u) - front;
-      var trough = Math.exp(-(distance * distance) / (2 * width * width));
-      var edge = clamp((distance + feather) / (2 * feather));
-      var ahead = progress >= 1 ? 0 : edge * edge * (3 - 2 * edge);
-      var spine = anchoredSpine(u, motion);
-      var x = 300 + u + (spine[0] - (300 + u)) * ahead;
-      var y = 300 + (spine[1] - 300) * ahead + amplitude * trough;
-      d += (i ? 'L' : 'M') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
-    }
-    return d;
-  }
-
-  function anticipationPath(strength, motion, lockedMotion, lockStrength) {
-    var d = '';
-    for (var i = 0; i <= 128; i += 1) {
-      var u = -900 + i / 128 * 1800;
-      var distance = mobilePainLayers.matches ? u : Math.abs(u) - 360;
-      var radius = mobilePainLayers.matches ? 125 : 105;
-      var nearCore = Math.exp(-(distance * distance) / (2 * radius * radius));
-      var movingSpine = anchoredSpine(u, motion);
-      var lockedSpine = anchoredSpine(u, lockedMotion);
-      var localLock = nearCore * lockStrength;
-      var x = movingSpine[0] + (lockedSpine[0] - movingSpine[0]) * localLock;
-      var baseY = movingSpine[1] + (lockedSpine[1] - movingSpine[1]) * localLock;
-      var lift = mobilePainLayers.matches
-        ? 90 * (1 - Math.exp(-(u * u) / (2 * 42 * 42)))
-        : 30;
-      var y = baseY - lift * strength * nearCore;
-      d += (i ? 'L' : 'M') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
-    }
-    return d;
-  }
-
-  function render(time, now) {
-    elapsed = Math.min(duration, Math.max(0, time));
-    var on = span(elapsed, 0, 100);
-    var rise = span(elapsed, 80, 900);
-    var twist = .60 * span(elapsed, 180, 700);
-    var collapse = accelerate((elapsed - 600) / 1250);
-    var calm = accelerate((elapsed - 1450) / 500);
-    var handoff = span(elapsed, 1650, 1950);
-    var meshLineFade = Math.pow(1 - handoff, 2);
-    var waveVisible = handoff;
-    var impactStarted = elapsed >= 4250;
-    var change = clamp((elapsed - 4250) / 1000);
-    var impulseStrength = span(elapsed, 4250, 4300) * (1 - span(elapsed, 5200, 5250));
-    var anticipation = impactStarted ? 0 : span(elapsed, 3400, 3800);
-    var clock = elapsed / 1000;
-    var mobile = mobilePainLayers.matches;
-    var anchor = mobile ? span(elapsed, 650, 1650) : 0;
-    var motion = { rise: rise, twist: twist, collapse: collapse, calm: calm, anchor: anchor, clock: clock };
-    var lockedMotion = { rise: rise, twist: twist, collapse: collapse, calm: calm, anchor: anchor, clock: Math.min(clock, 3.8) };
-    if (mobile) {
-      motion.center = rawMeshPoint(0, 0, motion);
-      lockedMotion.center = rawMeshPoint(0, 0, lockedMotion);
-    }
-    var anticipationLock = span(elapsed, 3800, 3880);
-    var idlePulseClock = -1;
-    if (finishedAt && elapsed >= duration) {
-      var idleAge = now - finishedAt;
-      idlePulseClock = idleAge >= 12000 ? (idleAge - 12000) % 14000 : -1;
-    }
-    var idlePulseActive = idlePulseClock >= 0 && idlePulseClock < 1050;
-    var idleImpulseStrength = idlePulseActive ? span(idlePulseClock, 0, 60) * (1 - span(idlePulseClock, 850, 1050)) : 0;
-    var activeImpulseStrength = idlePulseActive ? idleImpulseStrength : impulseStrength;
-    var coreColor = impactStarted ? '#0075d6' : '#d60019';
-    var lineDone = change >= 1;
-    var blueEdge = mobile ? .5 * change : Math.min(.5, (380 + 700 * change) / 1800);
-    var leftFront = .5 - blueEdge;
-    var rightFront = .5 + blueEdge;
-
-    coreStart.setAttribute('stop-color', coreColor);
-    coreEnd.setAttribute('stop-color', coreColor);
-    lineBlueLeft.setAttribute('stop-color', lineDone ? '#0075d6' : '#d60019');
-    lineFrontRedLeft.setAttribute('stop-color', lineDone ? '#0075d6' : '#d60019');
-    lineRedLeft.setAttribute('stop-color', impactStarted ? '#0075d6' : '#d60019');
-    lineRedRight.setAttribute('stop-color', impactStarted ? '#0075d6' : '#d60019');
-    lineFrontRedRight.setAttribute('stop-color', lineDone ? '#0075d6' : '#d60019');
-    lineBlueRight.setAttribute('stop-color', lineDone ? '#0075d6' : '#d60019');
-    lineBlueLeft.setAttribute('offset', 0);
-    lineFrontRedLeft.setAttribute('offset', leftFront);
-    lineRedLeft.setAttribute('offset', leftFront);
-    lineRedRight.setAttribute('offset', rightFront);
-    lineFrontRedRight.setAttribute('offset', rightFront);
-    lineBlueRight.setAttribute('offset', 1);
-    field.setAttribute('opacity', on * .7);
-    fieldColor.setAttribute('stop-color', coreColor);
-    fieldColor.setAttribute('stop-opacity', '.07');
-    sheet.setAttribute('opacity', on);
-
-    horizontal.forEach(function (path) { path.setAttribute('opacity', (.19 * meshLineFade).toFixed(4)); });
-    vertical.forEach(function (path) { path.setAttribute('opacity', (.12 * meshLineFade).toFixed(4)); });
-    if (elapsed <= 1950) {
-      horizontal.forEach(function (path, index) { path.setAttribute('d', gridPath(index, true, motion)); });
-      vertical.forEach(function (path, index) { path.setAttribute('d', gridPath(index, false, motion)); });
-    }
-
-    centerWave.setAttribute('d', impactStarted
-      ? impulsePath(change, impulseStrength, motion)
-      : anticipation > 0
-        ? anticipationPath(anticipation, motion, lockedMotion, anticipationLock)
-        : gridPath(5, true, motion));
-    centerWave.setAttribute('opacity', waveVisible * .75);
-
-    var rippleClock = elapsed;
-    var rippleSpecs = mobile
-      ? [[4250, 760, 2.4, .27], [4350, 900, 3.2, .18]]
-      : [[4250, 760, .15, .27], [4350, 900, .23, .18]];
-    if (finishedAt && elapsed >= duration) {
-      rippleClock = idlePulseClock;
-      rippleSpecs = mobile
-        ? [[0, 760, 2.4, .15], [110, 900, 3.2, .09]]
-        : [[0, 760, .12, .15], [110, 900, .19, .09]];
-    }
-    rippleSpecs.forEach(function (spec, index) {
-      var progress = clamp((rippleClock - spec[0]) / spec[1]);
-      var active = rippleClock >= spec[0] && rippleClock < spec[0] + spec[1];
-      var appear = clamp(progress / .08);
-      ripples[index].style.transform = 'scale(' + (1 + spec[2] * backOut(progress)).toFixed(4) + ')';
-      ripples[index].style.opacity = active
-        ? (spec[3] * appear * Math.pow(1 - progress, 1.35)).toFixed(4)
-        : '0';
-    });
-
-    var rgb = coreColor === '#0075d6' ? '0,117,214' : '214,0,25';
-    var borderOpacity = on * (.76 + .24 * change);
-    var glowAlpha = on * (.12 + .08 * (1 - change) + activeImpulseStrength * .18);
-    var pulseReach = 18 + activeImpulseStrength * 24;
-
-    oval.style.setProperty('border-color', 'transparent', 'important');
-    oval.style.setProperty('box-shadow', 'none', 'important');
-    oval.style.setProperty('--hx-core-color', 'rgba(' + rgb + ',' + borderOpacity.toFixed(3) + ')');
-    oval.style.setProperty('--hx-core-shadow', '0 0 ' + pulseReach.toFixed(1) + 'px rgba(' + rgb + ',' + glowAlpha.toFixed(3) + ')');
-    art.dataset.phase = elapsed < 1950 ? 'mesh' : elapsed < 4250 ? 'line' : 'stable';
-    art.dataset.time = Math.round(elapsed);
-    art.dataset.idlePulse = idleImpulseStrength.toFixed(4);
-  }
-
-  function tick(now) {
-    var sequenceTime = now - start;
-    if (sequenceTime >= duration) {
-      if (!finishedAt) finishedAt = now;
-      render(duration, now);
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        if (!entries.some(function (entry) { return entry.isIntersecting && entry.intersectionRatio >= .12; })) return;
+        observer.disconnect();
+        play();
+      }, { threshold: .12 });
+      observer.observe(oval);
     } else {
-      render(sequenceTime, now);
-    }
-    frame = window.requestAnimationFrame(tick);
-  }
-
-  function play() {
-    if (started) return;
-    started = true;
-    if (reduced.matches) {
-      render(duration, window.performance.now());
-      return;
-    }
-    start = window.performance.now();
-    frame = window.requestAnimationFrame(tick);
-  }
-
-  function observe() {
-    render(0, window.performance.now());
-    if (!('IntersectionObserver' in window)) {
       play();
-      return;
     }
-    var observer = new IntersectionObserver(function (entries) {
-      if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
-      observer.disconnect();
-      play();
-    }, {
-      root: null,
-      rootMargin: '0px 0px -25% 0px',
-      threshold: 0
+
+    reduced.addEventListener('change', function () {
+      if (reduced.matches && section.getAttribute('data-hx-sg-pain-orbit') === 'playing') {
+        section.setAttribute('data-hx-sg-pain-orbit', 'steady');
+      }
     });
-    observer.observe(mobilePainLayers.matches ? motionZone : oval);
-  }
-
-  reduced.addEventListener('change', function () {
-    if (!reduced.matches) return;
-    window.cancelAnimationFrame(frame);
-    render(duration, window.performance.now());
-  });
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(observe);
-  } else {
-    observe();
-  }
-
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPainMotion, { once: true });
+    document.addEventListener('DOMContentLoaded', initPainOrbit, { once: true });
   } else {
-    initPainMotion();
+    initPainOrbit();
   }
 })();
 
