@@ -876,9 +876,8 @@
 
   function mountHeroActions() {
     if (document.getElementById('hx-hero-actions')) return;
-    var slogan = document.querySelector('.home_slogan');
-    var button = document.querySelector('.bt-box-1');
-    if (!slogan || !button || slogan.parentElement !== button.parentElement) return;
+    var button = document.querySelector('.blackframe_image-hero .home_contents > .bt-box-1:not([data-s1-ghost])');
+    if (!button || !button.parentElement.querySelector('.home_slogan, h1')) return;
 
     var summary = document.getElementById('hx-home-hero-info');
     if (!summary) {
@@ -887,7 +886,7 @@
       summary.innerHTML =
         '<span class="hx-home-hero-info__availability">서초·일산 24시 응급 · 연중무휴</span> ' +
         '<span class="hx-home-hero-info__credential">서초 본원 AAHA 인증</span>';
-      slogan.insertAdjacentElement('afterend', summary);
+      button.insertAdjacentElement('beforebegin', summary);
     }
 
     var actions = document.createElement('nav');
