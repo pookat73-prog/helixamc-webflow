@@ -439,12 +439,59 @@
         ' 이력 보기"><span aria-hidden="true">+</span> 이력 보기</a></div></article>';
   }
 
+  function readSeochoCardPresentation() {
+    var source = document.querySelector('[data-seocho-v6-source]');
+    if (!source) return null;
+
+    var grid = source.querySelector('[data-seocho-v6-part="grid"]');
+    if (!grid || !grid.className) return null;
+
+    var fields = [
+      ['card', '.helix-doctor-tile'],
+      ['portrait', '.helix-doctor-portrait'],
+      ['info', '.helix-doctor-tile_info'],
+      ['heading', '.helix-doctor-tile_heading'],
+      ['role', '.helix-doctor-tile_role'],
+      ['name', '.helix-doctor-tile_heading h3'],
+      ['specialty', '.helix-doctor-tile_specialty'],
+      ['summary', '.helix-doctor-tile_summary'],
+      ['summary-line', '.helix-doctor-tile_summary p'],
+      ['action', '.helix-doctor-tile_link'],
+      ['plus', '.helix-doctor-tile_link > span']
+    ];
+    var styles = fields.map(function (field) {
+      var reference = source.querySelector('[data-seocho-v6-part="' + field[0] + '"]');
+      var classes = reference && reference.className;
+      if (!classes && field[0] === 'specialty') {
+        classes = source.getAttribute('data-seocho-v6-specialty-class');
+      }
+      return classes ? [field[1], classes] : null;
+    });
+
+    return styles.every(Boolean) ? { grid: grid.className, styles: styles } : null;
+  }
+
+  function applySeochoCardPresentation(grid, presentation) {
+    grid.className = 'helix-doctor-roster ' + presentation.grid;
+
+    // Resolve descendants before replacing any legacy presentation classes.
+    var fields = presentation.styles.flatMap(function (style) {
+      return Array.from(grid.querySelectorAll(style[0]), function (node) {
+        return { node: node, className: style[1] };
+      });
+    });
+    fields.forEach(function (field) {
+      field.node.className = field.className;
+    });
+  }
+
   function renderRoster(bundle) {
     var desktop = document.getElementById('vets');
     var mobile = document.getElementById('vets_M');
     var profile = window.HelixDoctorProfile;
     if (!desktop || !mobile || !profile || !bundle) return false;
 
+    var presentation = readSeochoCardPresentation();
     var hosts = [desktop, mobile];
     var panels = hosts.flatMap(function (host) {
       return Array.from(host.querySelectorAll('.w-tab-content > .w-tab-pane'));
@@ -474,8 +521,9 @@
       grid.innerHTML = entries.sort(function (first, second) {
         return seniorRank(first.doctor) - seniorRank(second.doctor);
       }).map(function (entry) {
-        return tile(profile, entry.group, entry.doctor, departments.size > 1);
+        return tile(profile, entry.group, entry.doctor, Boolean(presentation) || departments.size > 1);
       }).join('');
+      if (presentation) applySeochoCardPresentation(grid, presentation);
       return { panel: panel, grid: grid };
     });
 
