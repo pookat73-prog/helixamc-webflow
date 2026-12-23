@@ -106,24 +106,7 @@
       label.textContent = view.department + ' ' + view.grid.childElementCount;
     });
     hosts.forEach(function (host) { host.setAttribute('data-seocho-v6-ready', ''); });
-    syncStickyTabs(views.slice(0, departments.length));
     return true;
-  }
-
-  function syncStickyTabs(views) {
-    var miniLabels = document.querySelectorAll('.helix-mini-tabmenu .w-tab-link .t13');
-    var panel = document.querySelector('.helix-mini-tabpanel');
-    var selected = document.querySelector('.helix-mini-tabselect_label');
-    views.forEach(function (view, index) {
-      var label = view.label.textContent;
-      var miniLabel = miniLabels[index];
-      if (miniLabel) miniLabel.textContent = label;
-      var option = panel && panel.children[index];
-      if (option) {
-        option.textContent = label;
-        if (selected && option.classList.contains('is-active')) selected.textContent = label;
-      }
-    });
   }
 
   fetch(bundleUrl).then(function (response) {
