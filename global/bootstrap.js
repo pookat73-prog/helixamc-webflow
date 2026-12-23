@@ -231,10 +231,29 @@
       }).catch(function (error) { console.warn('[services-seo]', error); });
   }
 
+  function loadSeochoStagingRoster(ref) {
+    if (location.hostname !== 'helixanimalmedicalcenter.webflow.io' ||
+        !/^\/seocho\/?$/.test(location.pathname)) return;
+
+    // The published Seocho head pins its original assets. Load the staging
+    // roster from the same immutable revision as this shared bootstrap.
+    var base = ROOT + ref + '/seocho/doctors/roster-v6';
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = base + '.css';
+    css.onload = function () {
+      var script = document.createElement('script');
+      script.src = base + '.js';
+      document.head.appendChild(script);
+    };
+    document.head.appendChild(css);
+  }
+
   function inject(ref) {
     if (!/^[0-9a-f]{10,40}$/i.test(ref || '')) return;
     imagingSeo(ref);
     imagingEntry(ref);
+    loadSeochoStagingRoster(ref);
     document.documentElement.classList.add('hx-fcta-mobile-bar');
     document.documentElement.classList.remove('hx-fcta-mobile-only');
     FILES.forEach(function (path) {
