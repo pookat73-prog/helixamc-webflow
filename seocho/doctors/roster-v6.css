@@ -1,0 +1,76 @@
+/* Overrides scoped to the Seocho staging roster. */
+[data-seocho-v6-ready] .w-tab-pane > :is([data-doctor-group], [data-seocho-v6-canvas-samples], .helix-doctor-roster) {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    #vets:has(> [data-seocho-v6-ready]) {
+        display: none;
+    }
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-card {
+    box-sizing: border-box;
+    height: 160px;
+    padding: 0 max(12px, var(--1-4vw)) 0 0;
+    column-gap: max(12px, var(--1-4vw));
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame {
+    position: relative;
+    flex: 0 0 128px;
+    width: 128px;
+    overflow: hidden;
+    align-self: stretch;
+    border-top-right-radius: 22px;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 24px;
+    background: linear-gradient(to right, var(--메인-화이트), transparent);
+    pointer-events: none;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-portrait {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-info {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    min-width: 0;
+    gap: 4px;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-heading {
+    gap: 3px;
+    padding-bottom: 4px;
+    line-height: 1.15;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-heading h3 {
+    margin: 0;
+    line-height: 1.1;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-summary {
+    gap: 2px;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-info .t13.l2 {
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-action {
+    min-height: 32px;
+}
