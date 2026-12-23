@@ -3,6 +3,12 @@
     display: none;
 }
 
+@media (max-width: 767px) {
+    #vets:has(> [data-seocho-v6-ready]) {
+        display: none;
+    }
+}
+
 [data-seocho-v6-rendered] .seocho-doctor-v6-card {
     box-sizing: border-box;
     height: 160px;
