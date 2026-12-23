@@ -14,12 +14,12 @@
   var ROOT = 'https://cdn.jsdelivr.net/gh/pookat73-prog/helixamc-webflow@';
   var source = document.currentScript && document.currentScript.src || '';
   var match = source.match(/@([0-9a-f]{10,40})\/global\/bootstrap\.js(?:[?#]|$)/i);
+  var headerEnhancements = 'global/header-enhancements.js';
   var FILES = [
     'global/viewport-fix.js',
     'global/viewport.js',
     'global/accessibility.js',
     'global/global.css',
-    'global/header-enhancements.js',
     'global/floating-cta.css',
     'global/floating-cta.js',
     'global/floating-cta-mobile-fix.css',
@@ -250,27 +250,30 @@
     document.head.appendChild(css);
   }
 
+  function loadAsset(path, ref) {
+    if (present(path)) return;
+    var css = /\.css$/.test(path);
+    var el = document.createElement(css ? 'link' : 'script');
+    if (css) { el.rel = 'stylesheet'; el.href = ROOT + ref + '/' + path; }
+    else { el.src = ROOT + ref + '/' + path; el.async = false; }
+    el.setAttribute('data-helix-shared-ui', '');
+    el.onerror = function () {
+      // A failed request must not block a later retry or replace page modules.
+      el.remove();
+      console.warn('[shared-ui] load failed:', path);
+    };
+    document.head.appendChild(el);
+  }
+
   function inject(ref) {
     if (!/^[0-9a-f]{10,40}$/i.test(ref || '')) return;
+    loadAsset(headerEnhancements, ref);
     imagingSeo(ref);
     imagingEntry(ref);
     loadSeochoStagingRoster(ref);
     document.documentElement.classList.add('hx-fcta-mobile-bar');
     document.documentElement.classList.remove('hx-fcta-mobile-only');
-    FILES.forEach(function (path) {
-      if (present(path)) return;
-      var css = /\.css$/.test(path);
-      var el = document.createElement(css ? 'link' : 'script');
-      if (css) { el.rel = 'stylesheet'; el.href = ROOT + ref + '/' + path; }
-      else { el.src = ROOT + ref + '/' + path; el.async = false; }
-      el.setAttribute('data-helix-shared-ui', '');
-      el.onerror = function () {
-        // A failed request must not block a later retry or replace page modules.
-        el.remove();
-        console.warn('[shared-ui] load failed:', path);
-      };
-      document.head.appendChild(el);
-    });
+    FILES.forEach(function (path) { loadAsset(path, ref); });
   }
 
   function boot() {
@@ -281,6 +284,9 @@
       .then(function (data) { inject(data.object && data.object.sha); })
       .catch(function (error) { console.warn('[shared-ui]', error); });
   }
+
+  // The header can initialize before page media and other shared UI finish loading.
+  if (match) loadAsset(headerEnhancements, match[1]);
 
   // Give page loaders first choice of their modules; complete only missing UI.
   if (document.readyState === 'complete') boot();
