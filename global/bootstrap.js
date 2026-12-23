@@ -19,6 +19,7 @@
     'global/viewport.js',
     'global/accessibility.js',
     'global/global.css',
+    'global/header-enhancements.js',
     'global/floating-cta.css',
     'global/floating-cta.js',
     'global/floating-cta-mobile-fix.css',
