@@ -5,6 +5,20 @@
   if (location.hostname !== 'helixanimalmedicalcenter.webflow.io' ||
       !/^\/seocho\/?$/.test(location.pathname)) return;
 
+  var directory = document.querySelector('nav#medical-team');
+  var team = document.getElementById('vets') || document.getElementById('vets_M');
+  if (directory && team) {
+    // Keep the return point before both responsive sections, outside the hidden directory.
+    var anchor = document.createElement('div');
+    anchor.id = directory.id;
+    anchor.style.scrollMarginTop = directory.style.scrollMarginTop;
+    directory.hidden = true;
+    directory.removeAttribute('id');
+    team.before(anchor);
+    // The fragment may already have been processed before this staging script loaded.
+    if (location.hash === '#medical-team') anchor.scrollIntoView();
+  }
+
   var bundleUrl = new URL('data/_all.json', document.currentScript.src);
 
   var v6Departments = {
