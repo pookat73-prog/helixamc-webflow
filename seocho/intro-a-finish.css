@@ -1,0 +1,60 @@
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn,
+section.seocho-a-hero [data-copy-label^="hero"] .helix-map-btn {
+  box-sizing: border-box;
+  min-height: 27px;
+  border-radius: 6px;
+  border: 1px solid rgb(181 201 223 / 32%);
+  line-height: 1.25;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn {
+  display: inline-grid;
+  width: 27px;
+  padding: 0;
+  place-items: center;
+  background: rgb(13 17 23 / 78%) !important;
+  color: #d4e0ee !important;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn > span {
+  display: none;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: rgb(44 69 96 / 66%);
+  color: #e0effe;
+  border-color: rgb(143 181 220 / 48%);
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] :is(.helix-copy-btn, .helix-map-btn) > svg {
+  width: 14px;
+  height: 14px;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn:is(:hover, :focus-visible) {
+  background: rgb(45 61 79 / 90%) !important;
+  color: #fff !important;
+  border-color: rgb(181 201 223 / 66%);
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-map-btn:is(:hover, :focus-visible) {
+  background: rgb(58 92 127 / 85%);
+  color: #fff;
+  border-color: rgb(163 204 241 / 75%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  section.seocho-a-hero .seocho-hours-dot-night {
+    animation: seocho-night-dot-pulse 3.8s ease-out infinite;
+  }
+}
+
+@keyframes seocho-night-dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(217 166 85 / 0%); }
+  18% { box-shadow: 0 0 0 1px rgb(217 166 85 / 23%); }
+  48% { box-shadow: 0 0 0 4px rgb(217 166 85 / 0%); }
+}
