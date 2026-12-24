@@ -232,9 +232,11 @@
       }).catch(function (error) { console.warn('[services-seo]', error); });
   }
 
-  function loadSeochoStagingRoster(ref) {
-    if (location.hostname !== 'helixanimalmedicalcenter.webflow.io' ||
-        !/^\/seocho\/?$/.test(location.pathname)) return;
+  var isSeochoStaging = location.hostname === 'helixanimalmedicalcenter.webflow.io' &&
+    /^\/seocho\/?$/.test(location.pathname);
+
+  function refreshSeochoStagingStyle(ref) {
+    if (!isSeochoStaging) return;
 
     // The published head pins an older stylesheet with roster design overrides.
     var pinnedStyle = document.querySelector('link[href="' + ROOT +
@@ -246,7 +248,9 @@
       pageStyle.onerror = function () { pageStyle.remove(); };
       pinnedStyle.after(pageStyle);
     }
+  }
 
+  function loadSeochoStagingRoster(ref) {
     // The published Seocho head pins its original assets. Load the staging
     // roster from the same immutable revision as this shared bootstrap.
     var base = ROOT + ref + '/seocho/doctors/roster-v6';
@@ -281,7 +285,8 @@
     loadAsset(headerEnhancements, ref);
     imagingSeo(ref);
     imagingEntry(ref);
-    loadSeochoStagingRoster(ref);
+    refreshSeochoStagingStyle(ref);
+    if (isSeochoStaging && !match) loadSeochoStagingRoster(ref);
     document.documentElement.classList.add('hx-fcta-mobile-bar');
     document.documentElement.classList.remove('hx-fcta-mobile-only');
     FILES.forEach(function (path) { loadAsset(path, ref); });
@@ -297,7 +302,18 @@
   }
 
   // The header can initialize before page media and other shared UI finish loading.
-  if (match) loadAsset(headerEnhancements, match[1]);
+  if (match) {
+    loadAsset(headerEnhancements, match[1]);
+    if (isSeochoStaging) {
+      // Initialize native tab weights without waiting for unrelated page assets.
+      var startRoster = function () { loadSeochoStagingRoster(match[1]); };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startRoster, { once: true });
+      } else {
+        startRoster();
+      }
+    }
+  }
 
   // Give page loaders first choice of their modules; complete only missing UI.
   if (document.readyState === 'complete') boot();
