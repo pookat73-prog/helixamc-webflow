@@ -236,6 +236,17 @@
     if (location.hostname !== 'helixanimalmedicalcenter.webflow.io' ||
         !/^\/seocho\/?$/.test(location.pathname)) return;
 
+    // The published head pins an older stylesheet with roster design overrides.
+    var pinnedStyle = document.querySelector('link[href="' + ROOT +
+      '73b5d46e9a82a69a803517b5dd60b61bd29d7624/seocho/seocho.css"]');
+    if (pinnedStyle) {
+      var pageStyle = pinnedStyle.cloneNode();
+      pageStyle.href = ROOT + ref + '/seocho/seocho.css';
+      pageStyle.onload = function () { pinnedStyle.remove(); };
+      pageStyle.onerror = function () { pageStyle.remove(); };
+      pinnedStyle.after(pageStyle);
+    }
+
     // The published Seocho head pins its original assets. Load the staging
     // roster from the same immutable revision as this shared bootstrap.
     var base = ROOT + ref + '/seocho/doctors/roster-v6';

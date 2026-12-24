@@ -39,12 +39,6 @@
 
     var portrait = card.querySelector('.seocho-doctor-v6-portrait');
     if (doctor.photo) {
-      if (!portrait.parentElement.classList.contains('seocho-doctor-v6-portrait-frame')) {
-        var frame = document.createElement('div');
-        frame.className = 'seocho-doctor-v6-portrait-frame';
-        portrait.replaceWith(frame);
-        frame.appendChild(portrait);
-      }
       portrait.removeAttribute('srcset');
       portrait.removeAttribute('sizes');
       portrait.loading = 'lazy';
@@ -95,7 +89,8 @@
     var views = hosts.flatMap(function (host) {
       return departments.map(function (department) {
         var panel = host.querySelector('.w-tab-content > .w-tab-pane[data-w-tab="' + department + '"]');
-        var label = host.querySelector('.w-tab-menu > .w-tab-link[data-w-tab="' + department + '"] .t13');
+        var tab = host.querySelector('.w-tab-menu > .w-tab-link[data-w-tab="' + department + '"]');
+        var label = tab && tab.querySelector('.t13');
         if (!panel || !label) return null;
 
         var grid = gridTemplate.cloneNode(false);
@@ -108,16 +103,31 @@
             grid.appendChild(createV6Card(cardTemplate, group, data.doctors[slug]));
           }
         }
-        return { panel: panel, label: label, grid: grid, department: department };
+        return { panel: panel, tab: tab, label: label, grid: grid, department: department };
       });
     });
     if (views.some(function (view) { return !view; })) return false;
 
+    var tabLabels = new Map();
+    function syncTabWeight(tab) {
+      var text = tabLabels.get(tab);
+      var active = tab.classList.contains('w--current');
+      text.closest('.t13').classList.toggle('bd', active);
+      text.classList.toggle('s-nm', !active);
+    }
+    var tabObserver = new MutationObserver(function (changes) {
+      changes.forEach(function (change) { syncTabWeight(change.target); });
+    });
     views.forEach(function (view) {
       view.panel.appendChild(view.grid);
       // Keep the existing tab highlight wrapper when it was initialized first.
       var label = view.label.querySelector('.helix-tab-hl') || view.label;
-      label.textContent = view.department + ' ' + view.grid.childElementCount;
+      var text = document.createElement('span');
+      text.textContent = view.department + ' ' + view.grid.childElementCount;
+      label.replaceChildren(text);
+      tabLabels.set(view.tab, text);
+      syncTabWeight(view.tab);
+      tabObserver.observe(view.tab, { attributes: true, attributeFilter: ['class'] });
     });
     var total = views.slice(0, departments.length).reduce(function (count, view) {
       return count + view.grid.childElementCount;

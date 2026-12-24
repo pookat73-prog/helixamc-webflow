@@ -30,7 +30,7 @@ section.subheader {
     .w-tab-menu 직접 겨냥. ⚠️ Webflow 는 클래스명을 소문자로 출력하므로
     .WhiteFrame 같은 대문자 섹션 셀렉터는 매칭 안 됨 — 쓰지 말 것.)
    ================================================================ */
-.w-tab-menu .w-tab-link {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -44,16 +44,16 @@ section.subheader {
   transform: none !important;
 }
 /* 내부 래퍼/텍스트도 여분 높이/이동 안 만들도록 고정 */
-.w-tab-menu .w-tab-link > *,
-.w-tab-menu .w-tab-link * {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link > *,
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link * {
   margin: 0 !important;
   line-height: 1 !important;
   transform: none !important;
 }
 /* 활성/포커스/호버 상태에서도 위치 불변 강제 */
-.w-tab-menu .w-tab-link.w--current,
-.w-tab-menu .w-tab-link:focus,
-.w-tab-menu .w-tab-link:hover {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link.w--current,
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link:focus,
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link:hover {
   transition: none !important;
   transform: none !important;
 }
@@ -66,10 +66,10 @@ section.subheader {
    (가로 모바일 분과 메뉴 높이가 Designer 설정대로 안 먹던 문제).
    지도 높이 ≥768 게이트와 동일 패턴. */
 @media (min-width: 768px) {
-  .w-tab-menu .w-tab-link,
-  .w-tab-menu .w-tab-link.w--current,
-  .w-tab-menu .w-tab-link:focus,
-  .w-tab-menu .w-tab-link:hover {
+  :where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link,
+  :where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link.w--current,
+  :where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link:focus,
+  :where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link:hover {
     padding: 0.7vw 0.5vw 0.8vw !important;
   }
 }
@@ -80,16 +80,16 @@ section.subheader {
    Webflow Designer 기본값이 모든 탭을 볼드로 출력해, 활성/비활성
    구분이 형광펜 띠에만 의존했음. 비활성 탭은 노멀(400), 활성 탭
    (.w--current)만 볼드(700)로 명시.
-   ⚠️ 선택자를 .w-tab-menu 로 잡으면 원본 고정 탭 + 슬라이드 다운
-   미니 탭(.helix-mini-tabmenu 는 .w-tab-menu 클론이라 클래스 유지)
+   ⚠️ 선택자를 :where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu 로 잡으면 원본 고정 탭 + 슬라이드 다운
+   미니 탭(.helix-mini-tabmenu 는 :where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu 클론이라 클래스 유지)
    둘 다 한 번에 적용됨.
    ================================================================ */
-.w-tab-menu .w-tab-link,
-.w-tab-menu .w-tab-link * {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link,
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link * {
   font-weight: 400 !important;
 }
-.w-tab-menu .w-tab-link.w--current,
-.w-tab-menu .w-tab-link.w--current * {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link.w--current,
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link.w--current * {
   font-weight: 700 !important;
 }
 
@@ -104,14 +104,14 @@ section.subheader {
    - ⚠️ 위 LOCKED 탭 높이 정규화와 충돌 금지: 띠는 absolute(레이아웃 밖)
      이고 span 박스 크기를 늘리지 않아 탭 높이에 영향 없음.
    ================================================================ */
-.w-tab-menu .w-tab-link.w--current {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link.w--current {
   position: relative !important;
   z-index: 0 !important; /* 음수 z-index 띠를 가둘 스택 컨텍스트 */
 }
-.w-tab-menu .w-tab-link .helix-tab-hl {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link .helix-tab-hl {
   position: relative;
 }
-.w-tab-menu .w-tab-link.w--current .helix-tab-hl::before {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .w-tab-link.w--current .helix-tab-hl::before {
   content: "";
   position: absolute;
   left: -0.2em;   /* 텍스트보다 양옆으로 약간 더 길게 */
@@ -132,7 +132,7 @@ section.subheader {
    flex 아이템이라 양쪽 탭과의 간격(gap)이 동일 → 항상 가운데.
    (탭 가장자리 anchor 방식은 gap 이 한쪽에만 생겨 치우쳐 보였음)
    높이 1em(텍스트 높이), 1px. align-self center 로 세로 중앙. */
-.w-tab-menu .helix-tab-sep {
+:where(html:not([data-wf-page="69d4224c0ef3c80daa5212e4"])) .w-tab-menu .helix-tab-sep {
   flex: 0 0 auto;
   align-self: center;
   width: 1px;
