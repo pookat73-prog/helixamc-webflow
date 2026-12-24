@@ -8,10 +8,6 @@
   style.id = styleId;
   style.textContent = `
     @media (min-width: 992px) {
-      header.header img.header_logo {
-        filter: brightness(0) invert(1);
-      }
-
       header.header img.menu-bar_mobile {
         object-position: 1000px 0;
         background-image: linear-gradient(#fff, #fff),

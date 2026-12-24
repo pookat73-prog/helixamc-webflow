@@ -134,8 +134,10 @@
     }, 0);
     hosts.forEach(function (host) {
       host.parentElement.querySelectorAll('.dept-card-title-row .t11.l2').forEach(function (line) {
-        var text = line.textContent.replace(/\d+(?=명의 전문 의료진)/, String(total));
-        if (text !== line.textContent) line.textContent = text;
+        var copy = line.firstChild;
+        if (!copy || copy.nodeType !== Node.TEXT_NODE || !copy.data.endsWith('진료합니다.')) return;
+        copy.data = copy.data.replace(/\d+(?=명의 전문 의료진)/, String(total));
+        if (!line.querySelector('br')) copy.after(document.createElement('br'));
       });
       host.setAttribute('data-seocho-v6-ready', '');
     });
