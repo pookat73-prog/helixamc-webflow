@@ -17,11 +17,11 @@
     '응급의학과': ['em-1']
   };
 
-  function createV6Card(template, group, doctor, department) {
+  function createV6Card(template, group, doctor) {
     var card = template.cloneNode(true);
     card.dataset.doctorSlug = doctor.slug;
     card.querySelector('[data-seocho-v6-part="name"]').textContent = doctor.name;
-    card.querySelector('[data-seocho-v6-part="role"]').textContent = [doctor.title, department].filter(Boolean).join(' · ');
+    card.querySelector('[data-seocho-v6-part="role"]').textContent = doctor.title || '';
 
     var portrait = card.querySelector('.seocho-doctor-v6-portrait');
     if (doctor.photo) {
@@ -91,7 +91,7 @@
           if (!data || !Array.isArray(data.order) || !data.doctors) return null;
           for (var slug of data.order) {
             if (!data.doctors[slug]) return null;
-            grid.appendChild(createV6Card(cardTemplate, group, data.doctors[slug], department));
+            grid.appendChild(createV6Card(cardTemplate, group, data.doctors[slug]));
           }
         }
         return { panel: panel, label: label, grid: grid, department: department };
@@ -105,7 +105,16 @@
       var label = view.label.querySelector('.helix-tab-hl') || view.label;
       label.textContent = view.department + ' ' + view.grid.childElementCount;
     });
-    hosts.forEach(function (host) { host.setAttribute('data-seocho-v6-ready', ''); });
+    var total = views.slice(0, departments.length).reduce(function (count, view) {
+      return count + view.grid.childElementCount;
+    }, 0);
+    hosts.forEach(function (host) {
+      host.parentElement.querySelectorAll('.dept-card-title-row .t11.l2').forEach(function (line) {
+        var text = line.textContent.replace(/\d+(?=명의 전문 의료진)/, String(total));
+        if (text !== line.textContent) line.textContent = text;
+      });
+      host.setAttribute('data-seocho-v6-ready', '');
+    });
     return true;
   }
 

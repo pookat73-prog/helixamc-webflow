@@ -3,26 +3,79 @@
     display: none;
 }
 
+:is(#vets, #vets_M) > [data-seocho-v6-ready] > .w-tab-menu {
+    background-color: #E8EEF5;
+}
+
+:is(#vets, #vets_M) > [data-seocho-v6-ready] > .w-tab-menu > .w-tab-link.w--current,
+:is(#vets, #vets_M) > [data-seocho-v6-ready] > .w-tab-content {
+    background-color: #fff;
+}
+
+:is(#vets, #vets_M) > [data-seocho-v6-ready] > .w-tab-content {
+    box-shadow: none;
+}
+
+nav#medical-team {
+    display: none;
+}
+
 @media (max-width: 767px) {
     #vets:has(> [data-seocho-v6-ready]) {
         display: none;
     }
 }
 
+.seocho-doctor-v6-grid[data-seocho-v6-rendered] {
+    background-color: #fff;
+    grid-template-columns: minmax(0, 1fr);
+}
+
 [data-seocho-v6-rendered] .seocho-doctor-v6-card {
     box-sizing: border-box;
-    height: 160px;
+    min-width: 0;
+    height: 150px;
     padding: 0 max(12px, var(--1-4vw)) 0 0;
     column-gap: max(12px, var(--1-4vw));
+    border: 1px solid #D8E1EC;
+    box-shadow: none;
 }
 
 [data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame {
     position: relative;
-    flex: 0 0 128px;
-    width: 128px;
+    flex: 0 0 auto;
+    width: 120px;
+    height: 150px;
+    margin-block: -1px;
     overflow: hidden;
     align-self: stretch;
     border-top-right-radius: 22px;
+}
+
+@media (min-width: 768px) {
+    .seocho-doctor-v6-grid[data-seocho-v6-rendered] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-seocho-v6-rendered] .seocho-doctor-v6-card,
+    [data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame {
+        height: 170px;
+    }
+
+    [data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame {
+        width: 136px;
+    }
+}
+
+@media (min-width: 1200px) {
+    [data-seocho-v6-rendered] .seocho-doctor-v6-card,
+    [data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame {
+        height: 200px;
+    }
+
+    [data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame {
+        width: 160px;
+    }
 }
 
 [data-seocho-v6-rendered] .seocho-doctor-v6-portrait-frame::before {
@@ -47,6 +100,10 @@
     padding-bottom: 14px;
     min-width: 0;
     gap: 4px;
+}
+
+[data-seocho-v6-rendered] .seocho-doctor-v6-info > .div-395 {
+    max-width: 100%;
 }
 
 [data-seocho-v6-rendered] .seocho-doctor-v6-heading {
