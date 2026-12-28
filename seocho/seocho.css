@@ -1006,204 +1006,6 @@ section.section > .div-block-220 {
   }
 }
 
-/* Ilsan intro content. The Webflow sections own the photo and outer spacing. */
-.ilsan-intro {
-  --ilsan-intro-blue: #0075d6;
-  --ilsan-intro-red: #f25555;
-  color: #f4f7fb;
-}
-
-.ilsan-intro .ilsan-intro-photo-content {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: clamp(280px, 28vw, 440px);
-  padding-block: 22px;
-}
-
-.ilsan-intro .ilsan-intro-watermark {
-  position: absolute;
-  z-index: -1;
-  inset: auto auto 0 0;
-  opacity: 0.06;
-  pointer-events: none;
-  font-size: clamp(90px, 15.5vw, 220px);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.055em;
-}
-
-.ilsan-intro .ilsan-intro-copy {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.ilsan-intro .ilsan-intro-badge {
-  padding: 3px 9px;
-  border: 1px solid #0075d680;
-  border-radius: 999px;
-  background: #0075d629;
-  color: #b5e2ff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.ilsan-intro .ilsan-intro-title {
-  margin: 0 0 5px;
-  color: inherit;
-  font-size: clamp(44px, 4.1vw, 72px);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.05em;
-}
-
-.ilsan-intro :is(.ilsan-intro-address, .ilsan-intro-parking) {
-  margin: 0;
-  color: #dee6ef;
-  font-size: 15px;
-  line-height: 1.55;
-  word-break: keep-all;
-}
-
-.ilsan-intro .ilsan-intro-parking {
-  font-size: 13px;
-}
-
-.ilsan-intro .ilsan-intro-address .helix-chip-row {
-  display: flex;
-  justify-content: flex-start;
-  gap: 5px;
-  margin-top: 5px;
-}
-
-.ilsan-intro .ilsan-intro-address .helix-copy-btn {
-  margin-left: 0;
-}
-
-.ilsan-intro .ilsan-intro-phone {
-  color: inherit;
-  font-size: clamp(21px, 2vw, 28px);
-  font-weight: 700;
-  line-height: 1.25;
-  text-decoration: none;
-}
-
-.ilsan-intro .ilsan-intro-phone:focus-visible {
-  outline: 2px solid #b5e2ff;
-  outline-offset: 3px;
-}
-
-.ilsan-intro .ilsan-intro-address .helix-map-btn {
-  gap: 4px;
-  min-height: 27px;
-  margin-left: 0;
-  padding: 3px 8px;
-  border-radius: 6px;
-  color: #e0effe;
-  background: #0075d647;
-  border-color: #7385a1;
-}
-
-.ilsan-intro .ilsan-intro-address .helix-map-btn:hover {
-  background: #0075d666;
-}
-
-.ilsan-intro .ilsan-intro-hours {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-block: 12px;
-  background: #0d1117;
-  border-top: 1px solid #ffffff26;
-  text-align: center;
-}
-
-.ilsan-intro .ilsan-intro-cell {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 4px clamp(3px, 1vw, 12px);
-}
-
-.ilsan-intro .ilsan-intro-cell + .ilsan-intro-cell {
-  border-inline-start: 1px solid #ffffff26;
-}
-
-.ilsan-intro .ilsan-intro-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(3px, 0.6vw, 7px);
-  color: #c4cdd9;
-  font-size: clamp(11px, 1.2vw, 13px);
-  font-weight: 700;
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-.ilsan-intro .ilsan-intro-dot {
-  position: relative;
-  flex: 0 0 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ilsan-intro-blue);
-}
-
-.ilsan-intro .ilsan-intro-time {
-  font-size: clamp(13px, 1.9vw, 22px);
-  font-weight: 700;
-  line-height: 1.3;
-  word-break: keep-all;
-}
-
-.ilsan-intro .ilsan-intro-note {
-  color: #c4cdd9;
-  font-size: clamp(10px, 1.2vw, 12px);
-  line-height: 1.4;
-  word-break: keep-all;
-}
-
-.ilsan-intro .ilsan-intro-night :is(.ilsan-intro-label, .ilsan-intro-time) {
-  color: #ffa2a8;
-}
-
-.ilsan-intro .ilsan-intro-night .ilsan-intro-dot {
-  background: var(--ilsan-intro-red);
-}
-
-.ilsan-intro .ilsan-intro-night .ilsan-intro-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border: 1px solid var(--ilsan-intro-red);
-  border-radius: inherit;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ilsan-intro .ilsan-intro-night .ilsan-intro-dot::after {
-    animation: ilsan-intro-pulse 2s ease-out infinite;
-  }
-}
-
-@keyframes ilsan-intro-pulse {
-  from { opacity: 0.85; transform: scale(0.8); }
-  70%, to { opacity: 0; transform: scale(1.65); }
-}
-
-@media (max-width: 767px) {
-  .ilsan-intro .ilsan-intro-photo-content {
-    min-height: 260px;
-    padding-block: 42px 20px;
-  }
-
-  .ilsan-intro .ilsan-intro-title {
-    font-size: 40px;
-  }
-}
-
 /* Responsive typography review 2026-09-07 — Seocho only.
    This stylesheet is also loaded by Ilsan; do not broaden the page scope. */
 @media (min-width: 992px) {
@@ -1287,16 +1089,31 @@ section.seocho-a-hero [data-copy-label^="hero"] .helix-map-btn:is(:hover, :focus
   color: #fff;
 }
 
-section.seocho-a-hero .seocho-hours-dot {
+/* The Ilsan directions link is authored in Designer. */
+html[data-wf-page="6a7a89976daa9e7c516a08ee"] [data-ilsan-intro-native] a[data-ilsan-directions] {
+  background-color: rgb(0 117 214 / 28%);
+  border-color: #7385a1;
+  color: #e0effe;
+}
+
+html[data-wf-page="6a7a89976daa9e7c516a08ee"] [data-ilsan-intro-native] a[data-ilsan-directions]:is(:hover, :focus-visible) {
+  background-color: rgb(0 117 214 / 48%);
+  color: #fff;
+}
+
+section.seocho-a-hero .seocho-hours-dot,
+html[data-wf-page="6a7a89976daa9e7c516a08ee"] [data-ilsan-intro-native] .seocho-hours-dot {
   background-color: #0075d6;
 }
 
-section.seocho-a-hero .seocho-hours-dot.seocho-hours-dot-night {
+section.seocho-a-hero .seocho-hours-dot.seocho-hours-dot-night,
+html[data-wf-page="6a7a89976daa9e7c516a08ee"] [data-ilsan-intro-native] .seocho-hours-dot.seocho-hours-dot-night {
   background-color: #f25555;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  section.seocho-a-hero .seocho-hours-dot.seocho-hours-dot-night {
+  section.seocho-a-hero .seocho-hours-dot.seocho-hours-dot-night,
+  html[data-wf-page="6a7a89976daa9e7c516a08ee"] [data-ilsan-intro-native] .seocho-hours-dot.seocho-hours-dot-night {
     animation: seocho-night-dot-pulse 2.6s ease-out infinite;
   }
 }
