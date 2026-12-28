@@ -232,39 +232,6 @@
       }).catch(function (error) { console.warn('[services-seo]', error); });
   }
 
-  var isSeochoStaging = location.hostname === 'helixanimalmedicalcenter.webflow.io' &&
-    /^\/seocho\/?$/.test(location.pathname);
-
-  function refreshSeochoStagingStyle(ref) {
-    if (!isSeochoStaging) return;
-
-    // The published head pins an older stylesheet with roster design overrides.
-    var pinnedStyle = document.querySelector('link[href="' + ROOT +
-      '73b5d46e9a82a69a803517b5dd60b61bd29d7624/seocho/seocho.css"]');
-    if (pinnedStyle) {
-      var pageStyle = pinnedStyle.cloneNode();
-      pageStyle.href = ROOT + ref + '/seocho/seocho.css';
-      pageStyle.onload = function () { pinnedStyle.remove(); };
-      pageStyle.onerror = function () { pageStyle.remove(); };
-      pinnedStyle.after(pageStyle);
-    }
-  }
-
-  function loadSeochoStagingRoster(ref) {
-    // The published Seocho head pins its original assets. Load the staging
-    // roster from the same immutable revision as this shared bootstrap.
-    var base = ROOT + ref + '/seocho/doctors/roster-v6';
-    var css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = base + '.css';
-    css.onload = function () {
-      var script = document.createElement('script');
-      script.src = base + '.js';
-      document.head.appendChild(script);
-    };
-    document.head.appendChild(css);
-  }
-
   function loadAsset(path, ref) {
     if (present(path)) return;
     var css = /\.css$/.test(path);
@@ -285,8 +252,6 @@
     loadAsset(headerEnhancements, ref);
     imagingSeo(ref);
     imagingEntry(ref);
-    refreshSeochoStagingStyle(ref);
-    if (isSeochoStaging && !match) loadSeochoStagingRoster(ref);
     document.documentElement.classList.add('hx-fcta-mobile-bar');
     document.documentElement.classList.remove('hx-fcta-mobile-only');
     FILES.forEach(function (path) { loadAsset(path, ref); });
@@ -302,18 +267,7 @@
   }
 
   // The header can initialize before page media and other shared UI finish loading.
-  if (match) {
-    loadAsset(headerEnhancements, match[1]);
-    if (isSeochoStaging) {
-      // Initialize native tab weights without waiting for unrelated page assets.
-      var startRoster = function () { loadSeochoStagingRoster(match[1]); };
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', startRoster, { once: true });
-      } else {
-        startRoster();
-      }
-    }
-  }
+  if (match) loadAsset(headerEnhancements, match[1]);
 
   // Give page loaders first choice of their modules; complete only missing UI.
   if (document.readyState === 'complete') boot();
