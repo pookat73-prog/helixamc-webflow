@@ -1481,8 +1481,8 @@ window.HelixBranch = window.HelixBranch || (function () {
   function bindGroup(container, digits, sectionLabel) {
     if (container.__helixPhoneBound) return;
     container.__helixPhoneBound = true;
-    var isLink = container.tagName === 'A';
-    if (!isLink) {
+    var isIlsanIntroLink = container.classList.contains('ilsan-intro-phone');
+    if (!isIlsanIntroLink) {
       container.style.cursor = 'pointer';
       container.setAttribute('role', 'button');
       container.setAttribute('tabindex', '0');
@@ -1516,7 +1516,7 @@ window.HelixBranch = window.HelixBranch || (function () {
     }
 
     container.addEventListener('click', handler);
-    if (!isLink) {
+    if (!isIlsanIntroLink) {
       container.addEventListener('keydown', function (ev) {
         if (ev.key === 'Enter' || ev.key === ' ') handler(ev);
       });
