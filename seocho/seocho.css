@@ -1039,3 +1039,81 @@ section.section > .div-block-220 {
     display: none;
   }
 }
+
+/* 서초 인트로 주소 칩과 진료시간 표시 */
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn,
+section.seocho-a-hero [data-copy-label^="hero"] .helix-map-btn {
+  box-sizing: border-box;
+  min-height: 27px;
+  border-radius: 6px;
+  border: 1px solid rgb(181 201 223 / 32%);
+  line-height: 1.25;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn {
+  display: inline-grid;
+  width: 27px;
+  padding: 0;
+  place-items: center;
+  background: rgb(13 17 23 / 78%);
+  color: #d4e0ee;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn > span {
+  display: none;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: rgb(0 117 214 / 28%);
+  color: #e0effe;
+  border-color: #7385a1;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] :is(.helix-copy-btn, .helix-map-btn) > svg {
+  width: 14px;
+  height: 14px;
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn:is(:hover, :focus-visible) {
+  background: rgb(45 61 79 / 90%);
+  color: #fff;
+  border-color: rgb(181 201 223 / 66%);
+}
+
+section.seocho-a-hero [data-copy-label^="hero"] .helix-map-btn:is(:hover, :focus-visible) {
+  background: rgb(0 117 214 / 48%);
+  color: #fff;
+}
+
+section.seocho-a-hero .seocho-hours-dot {
+  background-color: #0075d6;
+}
+
+section.seocho-a-hero .seocho-hours-dot.seocho-hours-dot-night {
+  background-color: #f25555;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  section.seocho-a-hero .seocho-hours-dot.seocho-hours-dot-night {
+    animation: seocho-night-dot-pulse 2.6s ease-out infinite;
+  }
+}
+
+@keyframes seocho-night-dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(242 85 85 / 85%), 0 0 0 0 rgb(242 85 85 / 0%);
+  }
+  25% {
+    box-shadow: 0 0 0 7px rgb(242 85 85 / 55%), 0 0 0 0 rgb(242 85 85 / 0%);
+  }
+  43% {
+    box-shadow: 0 0 0 11px rgb(242 85 85 / 0%), 0 0 0 4px rgb(242 85 85 / 60%);
+  }
+  72%, 100% {
+    box-shadow: 0 0 0 11px rgb(242 85 85 / 0%), 0 0 0 11px rgb(242 85 85 / 0%);
+  }
+}
