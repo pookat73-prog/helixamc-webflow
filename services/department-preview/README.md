@@ -1,0 +1,3 @@
+# Ophthalmology and dentistry staging candidates
+
+Native Webflow body fragments for `/ophthalmology` and `/dentistry` only. Copy: 2026-12-18 reviewed mixed-version tabs. No new CSS, scripts, global styles, assets, metadata or shared components. Existing native class names are listed in native-styles.json; HTML is a review representation, not an automatically deployed asset. Preserve existing header, mobile header, footer and existing branch links. Section labels are taken from the reviewed copy; editorial prefixes are not displayed. Existing text-only layout is used; department-specific photos are not substituted. Verify actual Webflow staging at 390 and 1440 px on Chromium and WebKit before accepting. Never merge to main or publish custom domains.
