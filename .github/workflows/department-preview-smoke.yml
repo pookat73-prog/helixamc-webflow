@@ -1,0 +1,31 @@
+name: Department preview smoke (staging PR only)
+on:
+  pull_request:
+    branches: [staging]
+    paths:
+      - 'services/department-preview/**'
+      - '.github/workflows/department-preview-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test services/department-preview/department-preview.test.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node services/department-preview/browser-smoke.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: department-preview-${{ matrix.engine }}
+          path: department-smoke-${{ matrix.engine }}/
