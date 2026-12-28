@@ -40,6 +40,65 @@ window.HelixBranch = window.HelixBranch || (function () {
   };
 })();
 
+/* Ilsan shares this entry point. Keep the Webflow intro shells and their photos. */
+(function () {
+  'use strict';
+  if (!/^\/ilsan\/?$/.test(location.pathname) ||
+      document.documentElement.getAttribute('data-wf-page') !== '6a7a89976daa9e7c516a08ee') return;
+
+  var variants = [
+    ['section#intro.intro-ilsan-_backgra', '.grid3_q', 'hero'],
+    ['section#intro_M.intro_backgra_m', '.grid3_q-m-_1', 'hero_m'],
+    ['section.intro_backgra_m2', '.grid3_q-m-_2', 'hero_m2']
+  ];
+  var hours = [
+    ['정규 외래', '09:00–21:00'],
+    ['야간 응급', '21:00–익일 09:00', '(할증)', true],
+    ['영상의학과 검사', '09:00–19:00', '(점심 12:00–13:00)']
+  ];
+
+  function mount() {
+    variants.forEach(function (variant) {
+      var section = document.querySelector(variant[0]);
+      if (!section) return;
+      var original = section.querySelector(':scope > ' + variant[1]);
+      if (!original) return;
+
+      var intro = document.createElement('div');
+      intro.className = 'ilsan-intro';
+      intro.innerHTML =
+        '<div class="ilsan-intro-photo-content">' +
+          '<span class="ilsan-intro-watermark" aria-hidden="true">24H</span>' +
+          '<div class="ilsan-intro-copy">' +
+            '<span class="ilsan-intro-badge">24시 연중무휴</span>' +
+            '<h1 class="ilsan-intro-title">일산 분원</h1>' +
+            '<p class="ilsan-intro-address" data-copy-address="self" data-copy-map="place" data-copy-label="' + variant[2] + '">' +
+              '경기도 고양시 덕양구 중앙로 439' +
+            '</p>' +
+            '<a class="ilsan-intro-phone" href="tel:031-978-7575">031-978-7575</a>' +
+            '<p class="ilsan-intro-parking">건물 지하주차장 무료</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ilsan-intro-hours" role="group" aria-label="일산 분원 진료시간">' +
+          hours.map(function (row) {
+            return '<div class="ilsan-intro-cell' + (row[3] ? ' ilsan-intro-night' : '') + '">' +
+              '<div class="ilsan-intro-label"><span class="ilsan-intro-dot" aria-hidden="true"></span>' + row[0] + '</div>' +
+              '<div class="ilsan-intro-time">' + row[1] + '</div>' +
+              (row[2] ? '<div class="ilsan-intro-note">' + row[2] + '</div>' : '') +
+            '</div>';
+          }).join('') +
+        '</div>';
+
+      var schedule = original.querySelector('a.cta-style');
+      if (schedule) intro.querySelector('.ilsan-intro-copy').appendChild(schedule);
+      original.replaceWith(intro);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
+
 /* 일산 진료 소식 외부 링크 — #intro / #vets의 실제 링크만 측정.
    GA4 자동 외부 click 및 푸터 SNS와 합산하지 않는다. 열람 완료/전환 아님.
    gtag 한 번으로 GA4와 sheet-log 양쪽 전송 경로를 재사용한다. */
@@ -1422,9 +1481,12 @@ window.HelixBranch = window.HelixBranch || (function () {
   function bindGroup(container, digits, sectionLabel) {
     if (container.__helixPhoneBound) return;
     container.__helixPhoneBound = true;
-    container.style.cursor = 'pointer';
-    container.setAttribute('role', 'button');
-    container.setAttribute('tabindex', '0');
+    var isLink = container.tagName === 'A';
+    if (!isLink) {
+      container.style.cursor = 'pointer';
+      container.setAttribute('role', 'button');
+      container.setAttribute('tabindex', '0');
+    }
     container.setAttribute('aria-label', '전화 ' + formatDisplay(digits) + ' 로 연결');
 
     function handler(e) {
@@ -1454,9 +1516,11 @@ window.HelixBranch = window.HelixBranch || (function () {
     }
 
     container.addEventListener('click', handler);
-    container.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') handler(ev);
-    });
+    if (!isLink) {
+      container.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') handler(ev);
+      });
+    }
   }
 
   function initPhoneSection() {
@@ -1503,7 +1567,7 @@ window.HelixBranch = window.HelixBranch || (function () {
     if (!introSecs.length) { log('intro section not found'); return; }
 
     Array.prototype.forEach.call(introSecs, function (sec) {
-      var cands = sec.querySelectorAll('.heading-2');
+      var cands = sec.querySelectorAll('.heading-2, .ilsan-intro > .ilsan-intro-photo-content .ilsan-intro-phone');
       Array.prototype.forEach.call(cands, function (el) {
         /* 자식 요소 없는(=텍스트 리프) 노드만, 전화번호 형태만 */
         if (el.children.length) return;
