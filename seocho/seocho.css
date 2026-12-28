@@ -1055,8 +1055,8 @@ section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn {
   width: 27px;
   padding: 0;
   place-items: center;
-  background: rgb(13 17 23 / 78%);
-  color: #d4e0ee;
+  background: rgb(13 17 23 / 78%) !important;
+  color: #d4e0ee !important;
 }
 
 section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn > span {
@@ -1079,8 +1079,8 @@ section.seocho-a-hero [data-copy-label^="hero"] :is(.helix-copy-btn, .helix-map-
 }
 
 section.seocho-a-hero [data-copy-label^="hero"] .helix-copy-btn:is(:hover, :focus-visible) {
-  background: rgb(45 61 79 / 90%);
-  color: #fff;
+  background: rgb(45 61 79 / 90%) !important;
+  color: #fff !important;
   border-color: rgb(181 201 223 / 66%);
 }
 
