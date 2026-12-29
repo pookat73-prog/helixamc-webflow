@@ -34,14 +34,16 @@
 (function () {
   'use strict';
 
-  /* 진료과별 상세페이지 URL. null 이면 클릭해도 이동 안 함(안전). */
+  /* 아직 운영에서 공개되지 않은 상세 주소는 스테이징에서만 연결한다. */
+  var staging = location.hostname === 'helixanimalmedicalcenter.webflow.io';
   var LINKS = {
     im: '/internal-medicine',  // 내과
     sg: '/surgery',  // 외과
     di: '/diagnostic-imaging',  // 영상의학과
-    oc: null,  // 안과
-    dt: null   // 치과
+    oc: staging ? '/ophthalmology' : null, // 안과
+    dt: staging ? '/dentistry' : null       // 치과
   };
+  var NATIVE_LABELS = { di: '영상의학과', oc: '안과', dt: '치과' };
 
   /* 폰트 독립 화살표(→) — 흰색 stroke SVG 를 data-URI 로. content:"\2192" 는
      카드 헤딩 폰트에 → 글리프가 없으면 두부로 깨지므로 사용하지 않음. */
@@ -145,21 +147,25 @@
     document.querySelectorAll('[class*="dept-card_"]').forEach(function (card) {
       var k = keyFor(card);
       if (!k || !(k in LINKS)) return;
-      // Imaging cards are still divs in Webflow's three responsive layouts.
-      // Preserve their attributes and children while exposing a real anchor,
-      // including native keyboard, new-tab and crawler navigation.
-      if (k === 'di' && card.tagName !== 'A') {
+      // Preserve Webflow card attributes and children when adding native
+      // keyboard, new-tab and regular link navigation.
+      var isStagedSpecialty = staging && (k === 'oc' || k === 'dt');
+      if ((k === 'di' || isStagedSpecialty) && card.tagName !== 'A') {
         var link = document.createElement('a');
         Array.prototype.forEach.call(card.attributes, function (attribute) {
           link.setAttribute(attribute.name, attribute.value);
         });
-        link.href = LINKS.di;
-        link.setAttribute('aria-label', '영상의학과 자세히 보기');
+        link.href = LINKS[k];
+        link.setAttribute('aria-label', NATIVE_LABELS[k] + ' 자세히 보기');
         link.style.color = 'inherit';
         link.style.textDecoration = 'none';
         while (card.firstChild) link.appendChild(card.firstChild);
         card.parentNode.replaceChild(link, card);
         card = link;
+      }
+      if (isStagedSpecialty) {
+        card.href = LINKS[k];
+        return;
       }
       /* 실제 링크는 브라우저 기본 이동·새 탭·키보드 동작을 사용. */
       if ((k === 'im' || k === 'sg' || k === 'di') && card.tagName === 'A' && card.getAttribute('href')) return;
