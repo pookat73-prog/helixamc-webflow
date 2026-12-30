@@ -7,6 +7,36 @@
   cursor: pointer;
 }
 
+/* 연락 카드 안에서 번호를 읽고 키보드로도 전화를 선택할 수 있게 한다. */
+.div-block-247:has(.helix-em-call) {
+  flex-wrap: wrap;
+}
+a.helix-em-call {
+  flex: 0 0 100%;
+  width: 100% !important;
+  height: 44px !important;
+  min-height: 44px;
+  aspect-ratio: auto;
+  margin: 4px 0 0 !important;
+  gap: 8px;
+  color: #005a9e;
+  text-decoration: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+a.helix-em-call .helix-call-icon {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+}
+a.helix-em-call:focus-visible {
+  outline: 2px solid #0075d6;
+  outline-offset: 2px;
+}
+
 /* hover — 카드 wrapper (.div-block-260) 가 통째로 떠오름. 그 안의
    em_card 와 외곽 흰 카드/그림자 다 같이 따라옴. */
 .div-block-260 {
