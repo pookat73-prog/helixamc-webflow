@@ -49,6 +49,7 @@
     var p = (location.pathname || '/').toLowerCase();
     if (/discover/.test(p)) return 'discover';
     if (/(^|\/)surgery(\/|$)/.test(p)) return 'surgery';
+    if (/^\/internal-medicine\/?$/.test(p)) return 'internal_medicine';
     /* 진료과목 페이지 — 이 분기가 없으면 방문이 home 으로 잘못 집계된다
        (응급증상이 겪었던 것과 같은 문제). */
     if (/(^|\/)services(\/|$)/.test(p) ||
@@ -126,6 +127,15 @@
       { key: 'g3',    label: '고난도 수술',           sel: '.hst_col', nth: 2, self: true },
       { key: 'g4',    label: '특수 전문 치료',        sel: '.hst_col', nth: 3, self: true }
     ],
+    internal_medicine: [
+      { key: 'hero', label: '첫화면', sel: '#hx-im-hero', self: true },
+      { key: 'intro', label: '진료 방향', sel: '#hx-im-intro', self: true },
+      { key: 'insight', label: '심도 있는 통찰', sel: '#hx-im-insight', self: true },
+      { key: 'partnership', label: '러닝 메이트', sel: '#hx-im-partnership', self: true },
+      { key: 'process', label: '진료 프로세스', sel: '#hx-im-process', self: true },
+      { key: 'areas', label: '진료 영역', sel: '#hx-im-areas', self: true },
+      { key: 'outro', label: '지점 선택', sel: '#hx-im-outro', self: true }
+    ],
     surgery: [
       /* 페이지 판정은 이미 /surgery로 제한된다. 없어진 .hx-sg-page에
          의존하면 본문을 읽거나 지점 버튼을 눌러도 기록이 남지 않는다.
@@ -171,6 +181,18 @@
   if (!DEFS) { log('no section map for page =', PAGE, '- skip'); return; }
 
   function device() { return window.HelixVP ? HelixVP.device() : (window.innerWidth <= 767 ? 'mobile' : 'desktop'); }
+
+  /* One page entry keeps the same identity/device through responsive changes.
+     The page bootstrap creates this before requesting this shared tracker. */
+  var internalContext = PAGE === 'internal_medicine' ? window.__helixInternalMedicineMeasure : null;
+  function sectionContext(params, def) {
+    if (!internalContext) return params;
+    params.device = internalContext.device;
+    params.content_type = 'section';
+    params.content_id = 'hx-im-' + def.key;
+    params.content_view_id = internalContext.viewId;
+    return params;
+  }
 
   /* 데스크탑/모바일 듀얼 마크업 — 같은 셀렉터가 2벌 존재하고 한쪽만 보인다.
      숨은 쪽이 관측되면 스크롤과 무관하게 오발사되므로 반드시 걸러낸다. */
@@ -228,6 +250,7 @@
   }
 
   function send(def) {
+    if (internalContext && window.__helixNoMeasure) return;
     if (fired[def.key]) return;
     fired[def.key] = true;
     var name = PAGE + '_sec_' + def.key;
@@ -248,7 +271,7 @@
     try {
       if (typeof window.gtag === 'function') {
         params.transport_type = 'beacon';
-        window.gtag('event', name, params);
+        window.gtag('event', name, sectionContext(params, def));
       } else if (window.dataLayer && typeof window.dataLayer.push === 'function') {
         params.event = name;
         window.dataLayer.push(params);
@@ -285,11 +308,14 @@
   /* els 중 하나라도 '보는 중' 이면 true (데스크탑/모바일 듀얼 마크업 대응 —
      숨은 쪽은 rect 높이가 0 이라 자연히 탈락) */
   function viewing(els) {
+    /* A mobile detail dialog covers the background and fixes body position.
+       Its reading time must not accrue to whichever section moved behind it. */
+    if (internalContext && document.querySelector('#hx-im-care-dialog[open]')) return false;
     var vh = window.innerHeight || document.documentElement.clientHeight || 0;
     if (!vh) return false;
     for (var i = 0; i < els.length; i++) {
       var r = els[i].getBoundingClientRect();
-      if (!r.height) continue;
+      if (!r.height || (internalContext && !isVisible(els[i]))) continue;
       var vis = Math.min(vh, r.bottom) - Math.max(0, r.top);
       if (vis <= 0) continue;
       if (vis / vh >= 0.4 || vis / r.height >= 0.5) return true;
@@ -301,13 +327,14 @@
   function recompute(forceOff) {
     var t = Date.now();
     var idleAt = lastActivity + IDLE_MS;
-    var awake = !docHidden && t < idleAt;
+    var awake = !(internalContext && window.__helixNoMeasure) && !docHidden && t < idleAt;
     /* 자리 비움으로 끊는 경우, '마지막 조작 + 60초' 까지만 체류로 인정 */
     var endMark = (!docHidden && t >= idleAt) ? Math.min(t, idleAt) : t;
 
     for (var i = 0; i < tracked.length; i++) {
       var d = tracked[i];
-      var live = !forceOff && awake && viewing(d.els);
+      /* For internal medicine, a dwell visit is always a reached visit. */
+      var live = !forceOff && awake && (!internalContext || fired[d.def.key]) && viewing(d.els);
       if (live) {
         if (d.since === null) d.since = t;
       } else if (d.since !== null) {
@@ -318,6 +345,7 @@
   }
 
   function sendDwell(def, ms) {
+    if (internalContext && window.__helixNoMeasure) return;
     var name = PAGE + '_dwell_' + def.key;
     var sec = Math.round(ms / 1000);
     var d = depthOf(def.els);
@@ -338,7 +366,7 @@
     try {
       if (typeof window.gtag === 'function') {
         params.transport_type = 'beacon';
-        window.gtag('event', name, params);
+        window.gtag('event', name, sectionContext(params, def));
       } else if (window.dataLayer && typeof window.dataLayer.push === 'function') {
         params.event = name;
         window.dataLayer.push(params);
@@ -379,6 +407,11 @@
     for (var i = 0; i < acts.length; i++) {
       window.addEventListener(acts[i], bump, { passive: true });
     }
+    if (internalContext) {
+      /* Recompute after the dialog handler has changed open/body/scroll state. */
+      window.addEventListener('click', function () { requestAnimationFrame(function () { recompute(false); }); });
+      document.addEventListener('close', function () { requestAnimationFrame(function () { recompute(false); }); }, true);
+    }
 
     document.addEventListener('visibilitychange', function () {
       docHidden = !!document.hidden;
@@ -403,11 +436,13 @@
       for (var i = 0; i < entries.length; i++) {
         var e = entries[i];
         if (!e.isIntersecting) continue;
+        if (internalContext && (document.hidden || document.querySelector('#hx-im-care-dialog[open]'))) continue;
         var def = e.target.__helixSecDef;
         if (!def || !isVisible(e.target)) continue;
         send(def);
         io.unobserve(e.target);
       }
+      if (internalContext) recompute(false);
     }, { rootMargin: '0px 0px -25% 0px', threshold: 0 });
 
     function refreshTargets() {
@@ -484,6 +519,19 @@
     }
     refreshTargets();
     watch();
+    if (internalContext) {
+      function resumeReach() {
+        requestAnimationFrame(function () {
+          if (document.hidden || document.querySelector('#hx-im-care-dialog[open]')) return;
+          DEFS.forEach(function (def) {
+            if (fired[def.key]) return;
+            (def.els || []).forEach(function (el) { io.unobserve(el); io.observe(el); });
+          });
+        });
+      }
+      document.addEventListener('close', resumeReach, true);
+      document.addEventListener('visibilitychange', resumeReach);
+    }
     window.addEventListener('load', scheduleRefresh, { once: true });
     window.addEventListener('resize', scheduleRefresh, { passive: true });
     window.addEventListener('pagehide', function () { if (mutations) mutations.disconnect(); });
