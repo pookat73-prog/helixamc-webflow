@@ -221,7 +221,6 @@
     var staggerItems = overlay.querySelectorAll(
       '.hx-menu-branch, .hx-menu-divider, .hx-menu-nav > *, .hx-menu-footer-link'
     );
-    gsap.set(staggerItems, { y: 20, opacity: 0 });
 
     function setActive(el) {
       overlay.querySelectorAll('.hx-menu-branch, .hx-menu-nav-link, .hx-menu-footer-link')
@@ -254,6 +253,10 @@
       /* 이전에 클릭한 링크 활성 복원 */
       if (activeEl) activeEl.classList.add('is-active');
 
+      /* 메뉴 조작은 선택 모션 파일의 도착·실패와 독립적으로 동작한다.
+         CSS가 기본 열림 위치를 제공하며 GSAP가 있을 때만 기존 효과를 쓴다. */
+      if (!window.gsap) return;
+      gsap.set(staggerItems, { y: 20, opacity: 0 });
       var tl = gsap.timeline();
       tl.fromTo(overlay,
         { x: '100%' },
@@ -273,19 +276,24 @@
       ga('menu_close', { method: reason || 'unknown' });
       document.body.classList.remove('hx-menu-open');
       closeBtn.classList.remove('is-visible');
+      function finishClose() {
+          overlay.classList.remove('is-open');
+          overlay.setAttribute('aria-hidden', 'true');
+          backdrop.classList.remove('is-open');
+          if (window.gsap) gsap.set(staggerItems, { y: 20, opacity: 0 });
+          if (reason !== 'nav_link' && lastTrigger && typeof lastTrigger.focus === 'function') {
+            lastTrigger.focus({ preventScroll: true });
+          }
+      }
+      if (!window.gsap) {
+        finishClose();
+        return;
+      }
       gsap.to(overlay, {
         x: '100%',
         duration: 0.28,
         ease: 'power3.in',
-        onComplete: function () {
-          overlay.classList.remove('is-open');
-          overlay.setAttribute('aria-hidden', 'true');
-          backdrop.classList.remove('is-open');
-          gsap.set(staggerItems, { y: 20, opacity: 0 });
-          if (reason !== 'nav_link' && lastTrigger && typeof lastTrigger.focus === 'function') {
-            lastTrigger.focus({ preventScroll: true });
-          }
-        }
+        onComplete: finishClose
       });
     }
 
